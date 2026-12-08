@@ -142,7 +142,7 @@ export function HomePage() {
         <div className="relative max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 pt-16 sm:pt-24 pb-12 sm:pb-16">
           <div className="max-w-[720px]">
             <p className="text-xs sm:text-[13px] font-medium text-[#D6B36A] tracking-[0.01em] mb-4">
-              Bangladesh to Global Markets · International Recruitment &amp; Immigration Consultancy
+              International to Global Markets · Recruitment &amp; Immigration Consultancy
             </p>
             <h1 className="font-display font-bold text-white leading-[1.06] tracking-[-0.03em] text-[clamp(2.35rem,4.5vw,3.85rem)]">
               Your Future Has No Borders.
