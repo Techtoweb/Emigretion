@@ -1,0 +1,6 @@
+{
+  "name": "CareerBridge International",
+  "description": "Independent international recruitment, overseas employment, and immigration consultancy platform connecting verified opportunities worldwide through licensed recruiting partners.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

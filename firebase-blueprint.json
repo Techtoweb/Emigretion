@@ -1,0 +1,468 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "Private user account profile isolated by UID owner or verified admin.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "format": "email", "maxLength": 180 },
+        "displayName": { "type": "string", "maxLength": 120 },
+        "role": {
+          "type": "string",
+          "enum": [
+            "super_admin",
+            "operations_manager",
+            "recruitment_officer",
+            "immigration_consultant",
+            "document_officer",
+            "finance_manager",
+            "support_agent",
+            "employer",
+            "candidate"
+          ]
+        },
+        "phone": { "type": "string", "maxLength": 32 },
+        "nationality": { "type": "string", "maxLength": 80 },
+        "currentCity": { "type": "string", "maxLength": 80 },
+        "educationLevel": { "type": "string", "maxLength": 120 },
+        "yearsExperience": { "type": "number" },
+        "languages": { "type": "array" },
+        "preferredCountries": { "type": "array" },
+        "preferredCategories": { "type": "array" },
+        "skills": { "type": "array" },
+        "companyName": { "type": "string", "maxLength": 160 },
+        "companyRegistrationNo": { "type": "string", "maxLength": 80 },
+        "companyCountry": { "type": "string", "maxLength": 80 },
+        "companyWebsite": { "type": "string", "maxLength": 300 },
+        "accountStatus": { "type": "string", "enum": ["active", "pending_verification", "suspended"] },
+        "emailVerified": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "displayName", "role", "accountStatus", "emailVerified", "createdAt", "updatedAt"]
+    },
+    "AdminMarker": {
+      "title": "AdminMarker",
+      "description": "Trusted server-referenced admin role assignment marker keyed by Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "role": { "type": "string", "enum": ["super_admin", "operations_manager", "finance_manager"] },
+        "assignedBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "role", "assignedBy", "createdAt"]
+    },
+    "RecruitingPartner": {
+      "title": "RecruitingPartner",
+      "description": "Verified RL-licensed Bangladesh recruiting agency partner.",
+      "type": "object",
+      "properties": {
+        "legalName": { "type": "string", "maxLength": 160 },
+        "rlLicenceNumber": { "type": "string", "maxLength": 40, "pattern": "^RL-[0-9]{2,6}$" },
+        "licenceStatus": { "type": "string", "enum": ["verified_active", "under_review", "expired", "suspended"] },
+        "validUntil": { "type": "string", "maxLength": 20, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "verificationSource": { "type": "string", "maxLength": 240 },
+        "verificationUrl": { "type": "string", "maxLength": 300 },
+        "lastVerifiedDate": { "type": "string", "maxLength": 20, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "authorizedActivities": { "type": "array" },
+        "officeCity": { "type": "string", "maxLength": 80 },
+        "agreementStatus": { "type": "string", "enum": ["active", "pending", "terminated"] },
+        "createdBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "legalName",
+        "rlLicenceNumber",
+        "licenceStatus",
+        "validUntil",
+        "verificationSource",
+        "lastVerifiedDate",
+        "authorizedActivities",
+        "officeCity",
+        "agreementStatus",
+        "createdBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "JobPosting": {
+      "title": "JobPosting",
+      "description": "International job requisition. Employer submissions default to pending_approval; only published jobs are publicly readable.",
+      "type": "object",
+      "properties": {
+        "slug": { "type": "string", "maxLength": 120, "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$" },
+        "title": { "type": "string", "maxLength": 160 },
+        "employerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "employerName": { "type": "string", "maxLength": 160 },
+        "partnerId": { "type": "string", "maxLength": 128 },
+        "partnerName": { "type": "string", "maxLength": 160 },
+        "partnerRlNumber": { "type": "string", "maxLength": 40 },
+        "countrySlug": { "type": "string", "maxLength": 80 },
+        "countryName": { "type": "string", "maxLength": 80 },
+        "city": { "type": "string", "maxLength": 80 },
+        "category": { "type": "string", "maxLength": 120 },
+        "employmentType": { "type": "string", "enum": ["full_time", "contract", "seasonal", "fixed_term"] },
+        "vacancies": { "type": "number" },
+        "salaryMin": { "type": "number" },
+        "salaryMax": { "type": "number" },
+        "salaryCurrency": { "type": "string", "maxLength": 12 },
+        "salaryPeriod": { "type": "string", "enum": ["monthly", "annual", "hourly"] },
+        "experienceMinYears": { "type": "number" },
+        "educationRequirement": { "type": "string", "maxLength": 240 },
+        "languageRequirement": { "type": "string", "maxLength": 240 },
+        "visaSponsorshipDetails": { "type": "string", "maxLength": 1000 },
+        "description": { "type": "string", "maxLength": 5000 },
+        "responsibilities": { "type": "array" },
+        "requirements": { "type": "array" },
+        "benefits": { "type": "array" },
+        "requiredDocuments": { "type": "array" },
+        "deadline": { "type": "string", "maxLength": 20, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "featured": { "type": "boolean" },
+        "status": {
+          "type": "string",
+          "enum": ["draft", "pending_approval", "published", "rejected", "closed", "expired", "archived"]
+        },
+        "verifiedDate": { "type": "string", "maxLength": 20 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "slug",
+        "title",
+        "employerId",
+        "employerName",
+        "partnerId",
+        "partnerName",
+        "partnerRlNumber",
+        "countrySlug",
+        "countryName",
+        "city",
+        "category",
+        "employmentType",
+        "vacancies",
+        "salaryMin",
+        "salaryMax",
+        "salaryCurrency",
+        "salaryPeriod",
+        "experienceMinYears",
+        "educationRequirement",
+        "languageRequirement",
+        "visaSponsorshipDetails",
+        "description",
+        "responsibilities",
+        "requirements",
+        "benefits",
+        "requiredDocuments",
+        "deadline",
+        "featured",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "JobApplication": {
+      "title": "JobApplication",
+      "description": "Candidate job application scoped to candidate, owning employer (with consent), or admin.",
+      "type": "object",
+      "properties": {
+        "referenceCode": { "type": "string", "maxLength": 32, "pattern": "^CB-[A-Z0-9]{6,16}$" },
+        "candidateUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "candidateName": { "type": "string", "maxLength": 120 },
+        "jobId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "jobTitle": { "type": "string", "maxLength": 160 },
+        "employerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "employerName": { "type": "string", "maxLength": 160 },
+        "partnerRlNumber": { "type": "string", "maxLength": 40 },
+        "countryName": { "type": "string", "maxLength": 80 },
+        "status": {
+          "type": "string",
+          "enum": [
+            "submitted",
+            "under_screening",
+            "documents_pending",
+            "shortlisted",
+            "interview_scheduled",
+            "offer_issued",
+            "visa_processing",
+            "approved",
+            "withdrawn",
+            "rejected"
+          ]
+        },
+        "coverNote": { "type": "string", "maxLength": 2000 },
+        "consentSharedWithEmployer": { "type": "boolean" },
+        "nextStepNote": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "referenceCode",
+        "candidateUid",
+        "candidateName",
+        "jobId",
+        "jobTitle",
+        "employerId",
+        "employerName",
+        "partnerRlNumber",
+        "countryName",
+        "status",
+        "consentSharedWithEmployer",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SavedJob": {
+      "title": "SavedJob",
+      "description": "Candidate saved job bookmark under user subcollection.",
+      "type": "object",
+      "properties": {
+        "jobId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "jobSlug": { "type": "string", "maxLength": 120 },
+        "jobTitle": { "type": "string", "maxLength": 160 },
+        "countryName": { "type": "string", "maxLength": 80 },
+        "employerName": { "type": "string", "maxLength": 160 },
+        "ownerUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["jobId", "jobSlug", "jobTitle", "countryName", "employerName", "ownerUid", "createdAt"]
+    },
+    "CandidateDocument": {
+      "title": "CandidateDocument",
+      "description": "Private metadata registry for candidate identity and qualification documents. No public URLs.",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "category": {
+          "type": "string",
+          "enum": ["passport", "cv", "education", "experience", "language", "police_clearance", "medical", "other"]
+        },
+        "fileName": { "type": "string", "maxLength": 180 },
+        "fileSizeKb": { "type": "number" },
+        "mimeType": { "type": "string", "maxLength": 120 },
+        "status": { "type": "string", "enum": ["uploaded", "pending", "verified", "rejected", "expired"] },
+        "expiryDate": { "type": "string", "maxLength": 20 },
+        "reviewNote": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerUid", "category", "fileName", "fileSizeKb", "mimeType", "status", "createdAt", "updatedAt"]
+    },
+    "ConsultationBooking": {
+      "title": "ConsultationBooking",
+      "description": "Public or authenticated consultation appointment request. Reads strictly isolated to owner or admin.",
+      "type": "object",
+      "properties": {
+        "referenceCode": { "type": "string", "maxLength": 32, "pattern": "^CB-[A-Z0-9]{6,16}$" },
+        "userUid": { "type": "string", "maxLength": 128 },
+        "fullName": { "type": "string", "maxLength": 120 },
+        "email": { "type": "string", "format": "email", "maxLength": 180 },
+        "phone": { "type": "string", "maxLength": 32 },
+        "countrySlug": { "type": "string", "maxLength": 80 },
+        "serviceType": {
+          "type": "string",
+          "enum": ["recruitment", "immigration", "work_permit", "cv_career", "employer_hiring"]
+        },
+        "preferredDate": { "type": "string", "maxLength": 20, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "preferredTime": { "type": "string", "maxLength": 20 },
+        "message": { "type": "string", "maxLength": 2000 },
+        "status": { "type": "string", "enum": ["requested", "confirmed", "rescheduled", "completed", "cancelled"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "referenceCode",
+        "fullName",
+        "email",
+        "phone",
+        "countrySlug",
+        "serviceType",
+        "preferredDate",
+        "preferredTime",
+        "message",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ContactInquiry": {
+      "title": "ContactInquiry",
+      "description": "Write-only public contact form submission readable only by verified admins.",
+      "type": "object",
+      "properties": {
+        "fullName": { "type": "string", "maxLength": 120 },
+        "email": { "type": "string", "format": "email", "maxLength": 180 },
+        "phone": { "type": "string", "maxLength": 32 },
+        "subject": { "type": "string", "maxLength": 160 },
+        "message": { "type": "string", "maxLength": 2000 },
+        "status": { "type": "string", "enum": ["new", "in_review", "resolved"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["fullName", "email", "subject", "message", "status", "createdAt"]
+    },
+    "EmployerProposal": {
+      "title": "EmployerProposal",
+      "description": "Write-only international employer recruitment proposal readable only by verified admins.",
+      "type": "object",
+      "properties": {
+        "companyName": { "type": "string", "maxLength": 160 },
+        "registrationNumber": { "type": "string", "maxLength": 80 },
+        "country": { "type": "string", "maxLength": 80 },
+        "contactName": { "type": "string", "maxLength": 120 },
+        "workEmail": { "type": "string", "format": "email", "maxLength": 180 },
+        "phone": { "type": "string", "maxLength": 32 },
+        "rolesNeeded": { "type": "string", "maxLength": 500 },
+        "estimatedHeadcount": { "type": "number" },
+        "targetStartMonth": { "type": "string", "maxLength": 20 },
+        "notes": { "type": "string", "maxLength": 2000 },
+        "status": { "type": "string", "enum": ["submitted", "verification_pending", "approved", "declined"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "companyName",
+        "registrationNumber",
+        "country",
+        "contactName",
+        "workEmail",
+        "phone",
+        "rolesNeeded",
+        "estimatedHeadcount",
+        "targetStartMonth",
+        "status",
+        "createdAt"
+      ]
+    },
+    "NewsletterSubscriber": {
+      "title": "NewsletterSubscriber",
+      "description": "Write-only newsletter opt-in record readable only by verified admins.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "format": "email", "maxLength": 180 },
+        "source": { "type": "string", "maxLength": 60 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email", "source", "createdAt"]
+    },
+    "SuccessStory": {
+      "title": "SuccessStory",
+      "description": "Consent-verified candidate placement outcome published solely by admin.",
+      "type": "object",
+      "properties": {
+        "candidateInitialsOrName": { "type": "string", "maxLength": 120 },
+        "rolePlaced": { "type": "string", "maxLength": 160 },
+        "countrySlug": { "type": "string", "maxLength": 80 },
+        "countryName": { "type": "string", "maxLength": 80 },
+        "partnerRlNumber": { "type": "string", "maxLength": 40 },
+        "outcomeSummary": { "type": "string", "maxLength": 1200 },
+        "verifiedConsentDate": { "type": "string", "maxLength": 20, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "publishedDate": { "type": "string", "maxLength": 20, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "status": { "type": "string", "enum": ["draft", "published"] },
+        "createdBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "candidateInitialsOrName",
+        "rolePlaced",
+        "countrySlug",
+        "countryName",
+        "partnerRlNumber",
+        "outcomeSummary",
+        "verifiedConsentDate",
+        "publishedDate",
+        "status",
+        "createdBy",
+        "createdAt"
+      ]
+    },
+    "SupportTicket": {
+      "title": "SupportTicket",
+      "description": "Private support or compliance ticket submitted by an authenticated user.",
+      "type": "object",
+      "properties": {
+        "ticketCode": { "type": "string", "maxLength": 32, "pattern": "^CB-[A-Z0-9]{6,16}$" },
+        "ownerUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "category": { "type": "string", "enum": ["application", "documents", "payments", "immigration", "account", "complaint"] },
+        "subject": { "type": "string", "maxLength": 160 },
+        "message": { "type": "string", "maxLength": 2000 },
+        "status": { "type": "string", "enum": ["open", "in_progress", "resolved", "closed"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ticketCode", "ownerUid", "category", "subject", "message", "status", "createdAt", "updatedAt"]
+    },
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "Append-only admin audit record of sensitive operations.",
+      "type": "object",
+      "properties": {
+        "actorUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "action": { "type": "string", "maxLength": 120 },
+        "targetCollection": { "type": "string", "maxLength": 80 },
+        "targetId": { "type": "string", "maxLength": 128 },
+        "summary": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["actorUid", "action", "targetCollection", "targetId", "summary", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/User" },
+      "description": "Private user account profiles containing PII; readable only by owner or verified admin."
+    },
+    "/users/{userId}/saved_jobs/{savedId}": {
+      "schema": { "$ref": "#/entities/SavedJob" },
+      "description": "Saved job bookmarks owned strictly by the parent user."
+    },
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminMarker" },
+      "description": "Trusted admin role marker documents readable by owner/admin and writable only by bootstrapped super admin."
+    },
+    "/partners/{partnerId}": {
+      "schema": { "$ref": "#/entities/RecruitingPartner" },
+      "description": "Licensed recruiting agency partners. Active verified records are publicly readable for compliance transparency."
+    },
+    "/jobs/{jobId}": {
+      "schema": { "$ref": "#/entities/JobPosting" },
+      "description": "International job postings. Publicly readable only when status == published."
+    },
+    "/applications/{applicationId}": {
+      "schema": { "$ref": "#/entities/JobApplication" },
+      "description": "Job applications scoped to candidate, consented owning employer, or admin."
+    },
+    "/documents/{documentId}": {
+      "schema": { "$ref": "#/entities/CandidateDocument" },
+      "description": "Private candidate document verification metadata; never publicly accessible."
+    },
+    "/consultations/{consultationId}": {
+      "schema": { "$ref": "#/entities/ConsultationBooking" },
+      "description": "Advisory consultation bookings; writeable by public/authenticated callers, readable only by owner or admin."
+    },
+    "/contact_inquiries/{inquiryId}": {
+      "schema": { "$ref": "#/entities/ContactInquiry" },
+      "description": "Public contact inquiries; write-only for visitors, readable/updatable only by admin."
+    },
+    "/employer_proposals/{proposalId}": {
+      "schema": { "$ref": "#/entities/EmployerProposal" },
+      "description": "Employer hiring proposals; write-only for visitors, readable/updatable only by admin."
+    },
+    "/newsletter_subscribers/{subscriberId}": {
+      "schema": { "$ref": "#/entities/NewsletterSubscriber" },
+      "description": "Newsletter opt-in emails; write-only for visitors, readable only by admin."
+    },
+    "/success_stories/{storyId}": {
+      "schema": { "$ref": "#/entities/SuccessStory" },
+      "description": "Consent-verified candidate outcomes; publicly readable only when status == published."
+    },
+    "/support_tickets/{ticketId}": {
+      "schema": { "$ref": "#/entities/SupportTicket" },
+      "description": "Private support and complaint tickets scoped to owner or admin."
+    },
+    "/audit_logs/{logId}": {
+      "schema": { "$ref": "#/entities/AuditLog" },
+      "description": "Immutable append-only audit trail for admin/compliance operations."
+    }
+  }
+}

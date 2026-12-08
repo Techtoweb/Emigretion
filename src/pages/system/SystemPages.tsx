@@ -1,0 +1,587 @@
+import { useMemo, useState } from 'react';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import {
+  ArrowLeft,
+  ArrowRight,
+  CheckCircle2,
+  KeyRound,
+  MailCheck,
+  ShieldAlert,
+  ShieldCheck,
+} from 'lucide-react';
+import { useAuth } from '../../context/AuthContext';
+import { LEGAL_DOCUMENTS } from '../../data/publicContent';
+import {
+  DEVELOPMENT_PHASES,
+  ROLE_LABELS,
+  ROUTE_COUNTS,
+  ROUTE_MAP,
+} from '../../config/routes';
+import type { PortalArea } from '../../types/domain';
+import {
+  BrandMark,
+  Button,
+  ButtonLink,
+  ComplianceNotice,
+  MetaLine,
+  PageBanner,
+  StatusText,
+  TextInput,
+} from '../../components/ui/DesignSystem';
+
+export function LoginPage() {
+  const { user, effectiveRole, signingIn, authError, signInWithGoogle, getDefaultPortalPath } =
+    useAuth();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const from = (location.state as { from?: string } | null)?.from;
+
+  const handleGoogle = async () => {
+    const role = await signInWithGoogle();
+    if (role) {
+      navigate(from || getDefaultPortalPath(role), { replace: true });
+    }
+  };
+
+  return (
+    <div className="min-h-[calc(100vh-12rem)] flex items-center justify-center px-4 py-16">
+      <div className="max-w-md w-full bg-white border border-[#DCE3EC] p-8 sm:p-10 space-y-6">
+        <div>
+          <BrandMark compact />
+          <h1 className="mt-6 text-2xl font-bold text-[#10243A] tracking-tight">
+            Sign in to CareerBridge
+          </h1>
+          <p className="mt-2 text-sm text-[#3B4E64] leading-relaxed">
+            Access your private Candidate, Employer, Staff, or Admin workspace using verified
+            Google authentication.
+          </p>
+        </div>
+
+        {user ? (
+          <div className="bg-[#F5F7FA] border border-[#DCE3EC] p-5 space-y-3">
+            <p className="text-xs text-[#5C6F85]">Signed in as</p>
+            <p className="text-sm font-semibold text-[#10243A]">{user.email}</p>
+            <p className="text-xs text-[#3B4E64]">
+              Role: <strong>{effectiveRole ? ROLE_LABELS[effectiveRole] : 'Candidate'}</strong>
+            </p>
+            <ButtonLink to={getDefaultPortalPath(effectiveRole)} variant="primary" className="w-full">
+              Continue to Portal
+              <ArrowRight className="w-4 h-4" />
+            </ButtonLink>
+          </div>
+        ) : (
+          <div className="space-y-4">
+            <Button
+              type="button"
+              variant="navy"
+              size="lg"
+              onClick={handleGoogle}
+              disabled={signingIn}
+              className="w-full"
+            >
+              {signingIn ? 'Signing in…' : 'Continue with Google'}
+            </Button>
+
+            {authError && (
+              <p className="text-xs text-[#B91C1C]" role="alert">
+                {authError}
+              </p>
+            )}
+
+            <div className="pt-4 border-t border-[#EEF2F6] flex items-center justify-between text-xs text-[#5C6F85]">
+              <Link to="/forgot-password" className="hover:text-[#10243A] hover:underline">
+                Account recovery
+              </Link>
+              <Link to="/register" className="font-semibold text-[#2563EB] hover:underline">
+                Create account
+              </Link>
+            </div>
+          </div>
+        )}
+
+        <p className="text-[11px] text-[#5C6F85] leading-relaxed">
+          Role-based access control (RBAC) is enforced server-side via Firestore security rules. New
+          accounts default to the non-privileged Candidate role.
+        </p>
+      </div>
+    </div>
+  );
+}
+
+export function RegisterPage() {
+  const [searchParams] = useSearchParams();
+  const initialType = searchParams.get('type') === 'employer' ? 'employer' : 'candidate';
+  const [accountType, setAccountType] = useState<'candidate' | 'employer'>(initialType);
+  const { signingIn, authError, signInWithGoogle, getDefaultPortalPath } = useAuth();
+  const navigate = useNavigate();
+
+  const handleRegister = async () => {
+    const role = await signInWithGoogle(accountType);
+    if (!role) return;
+    if (accountType === 'employer' && role === 'candidate') {
+      navigate('/employers', { replace: true });
+    } else {
+      navigate(getDefaultPortalPath(role), { replace: true });
+    }
+  };
+
+  return (
+    <div className="min-h-[calc(100vh-12rem)] flex items-center justify-center px-4 py-16">
+      <div className="max-w-lg w-full bg-white border border-[#DCE3EC] p-8 sm:p-10 space-y-6">
+        <div>
+          <BrandMark compact />
+          <h1 className="mt-6 text-2xl font-bold text-[#10243A] tracking-tight">
+            Create your account
+          </h1>
+          <p className="mt-2 text-sm text-[#3B4E64] leading-relaxed">
+            Register securely with your verified Google account. Privileged roles (Employer, Staff,
+            Admin) require server-side verification and approval.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-2 gap-3" role="radiogroup" aria-label="Account type">
+          <button
+            type="button"
+            role="radio"
+            aria-checked={accountType === 'candidate'}
+            onClick={() => setAccountType('candidate')}
+            className={`p-4 text-left border rounded-[4px] cursor-pointer transition-colors ${
+              accountType === 'candidate'
+                ? 'border-[#2563EB] bg-[#EFF6FF]'
+                : 'border-[#DCE3EC] bg-white hover:bg-[#F5F7FA]'
+            }`}
+          >
+            <p className="text-sm font-bold text-[#10243A]">Candidate</p>
+            <p className="mt-1 text-xs text-[#5C6F85]">
+              Apply to verified jobs, track cases &amp; documents
+            </p>
+          </button>
+          <button
+            type="button"
+            role="radio"
+            aria-checked={accountType === 'employer'}
+            onClick={() => setAccountType('employer')}
+            className={`p-4 text-left border rounded-[4px] cursor-pointer transition-colors ${
+              accountType === 'employer'
+                ? 'border-[#2563EB] bg-[#EFF6FF]'
+                : 'border-[#DCE3EC] bg-white hover:bg-[#F5F7FA]'
+            }`}
+          >
+            <p className="text-sm font-bold text-[#10243A]">Employer</p>
+            <p className="mt-1 text-xs text-[#5C6F85]">
+              Submit company verification &amp; hiring requisitions
+            </p>
+          </button>
+        </div>
+
+        {accountType === 'employer' && (
+          <ComplianceNotice title="Employer Role Verification">
+            To prevent fake job postings, self-registered accounts start with Candidate permissions
+            until our Admin team verifies your company registration submitted via{' '}
+            <Link to="/employers" className="underline text-[#10243A]">
+              Employer Solutions
+            </Link>
+            .
+          </ComplianceNotice>
+        )}
+
+        <Button
+          type="button"
+          variant="primary"
+          size="lg"
+          onClick={handleRegister}
+          disabled={signingIn}
+          className="w-full"
+        >
+          {signingIn
+            ? 'Creating session…'
+            : accountType === 'employer'
+              ? 'Continue with Google & Verify Company'
+              : 'Register with Google'}
+        </Button>
+
+        {authError && (
+          <p className="text-xs text-[#B91C1C]" role="alert">
+            {authError}
+          </p>
+        )}
+
+        <p className="text-xs text-[#5C6F85] leading-relaxed">
+          By registering you agree to our{' '}
+          <Link to="/terms-and-conditions" className="underline text-[#10243A]">
+            Terms &amp; Conditions
+          </Link>
+          ,{' '}
+          <Link to="/privacy-policy" className="underline text-[#10243A]">
+            Privacy Policy
+          </Link>
+          , and{' '}
+          <Link to="/anti-fraud-policy" className="underline text-[#10243A]">
+            Anti-Fraud Policy
+          </Link>
+          . Already have an account?{' '}
+          <Link to="/login" className="font-semibold text-[#2563EB] hover:underline">
+            Login
+          </Link>
+        </p>
+      </div>
+    </div>
+  );
+}
+
+export function ForgotPasswordPage() {
+  return (
+    <div className="min-h-[calc(100vh-14rem)] flex items-center justify-center px-4 py-16">
+      <div className="max-w-md w-full bg-white border border-[#DCE3EC] p-8 space-y-5">
+        <KeyRound className="w-6 h-6 text-[#2563EB]" />
+        <h1 className="text-2xl font-bold text-[#10243A]">Account Recovery</h1>
+        <p className="text-sm text-[#3B4E64] leading-relaxed">
+          CareerBridge International uses Google OAuth via Firebase Authentication for verified
+          sign-in (no separate password is stored on our servers). If you have lost access to your
+          Google account, recover it directly through Google Account Recovery, or contact our
+          support desk to transfer access after identity verification.
+        </p>
+        <div className="flex flex-wrap gap-3 pt-2">
+          <a
+            href="https://accounts.google.com/signin/recovery"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center justify-center px-4 py-2.5 text-sm font-medium bg-[#10243A] text-white rounded-[4px] hover:bg-[#183250]"
+          >
+            Google Account Recovery
+          </a>
+          <ButtonLink to="/login" variant="outline">
+            Back to Login
+          </ButtonLink>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function VerifyEmailPage() {
+  const { user, logout, getDefaultPortalPath, effectiveRole } = useAuth();
+  const navigate = useNavigate();
+
+  return (
+    <div className="min-h-[calc(100vh-14rem)] flex items-center justify-center px-4 py-16">
+      <div className="max-w-md w-full bg-white border border-[#DCE3EC] p-8 space-y-5">
+        <MailCheck className="w-6 h-6 text-[#2563EB]" />
+        <h1 className="text-2xl font-bold text-[#10243A]">Email Verification Status</h1>
+        {user?.emailVerified ? (
+          <>
+            <p className="text-sm text-[#15803D] inline-flex items-center gap-1.5 font-medium">
+              <CheckCircle2 className="w-4 h-4" />
+              Your email ({user.email}) is verified.
+            </p>
+            <ButtonLink to={getDefaultPortalPath(effectiveRole)} variant="primary" className="w-full">
+              Continue to Portal
+            </ButtonLink>
+          </>
+        ) : (
+          <>
+            <p className="text-sm text-[#3B4E64] leading-relaxed">
+              Verified email addresses are required before submitting applications, managing
+              private documents, or accessing protected portal routes. Please sign in with a
+              verified Google account.
+            </p>
+            <div className="flex gap-3">
+              <Button
+                variant="outline"
+                onClick={async () => {
+                  await logout();
+                  navigate('/login');
+                }}
+              >
+                Switch Account
+              </Button>
+              <ButtonLink to="/" variant="ghost">
+                Return Home
+              </ButtonLink>
+            </div>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+export function UnauthorizedPage() {
+  const { effectiveRole, getDefaultPortalPath, user } = useAuth();
+  return (
+    <div className="min-h-[calc(100vh-14rem)] flex items-center justify-center px-4 py-16">
+      <div className="max-w-lg w-full bg-white border border-[#DCE3EC] p-8 sm:p-10 space-y-5">
+        <div className="flex items-center gap-2.5 text-[#B91C1C]">
+          <ShieldAlert className="w-6 h-6" />
+          <span className="text-xs font-mono-data font-medium">HTTP 403 · Access Denied</span>
+        </div>
+        <h1 className="text-2xl font-bold text-[#10243A]">
+          You do not have permission to view this area
+        </h1>
+        <p className="text-sm text-[#3B4E64] leading-relaxed">
+          Your current role ({effectiveRole ? ROLE_LABELS[effectiveRole] : 'Guest'}) cannot access
+          the requested portal route. Private records and admin pages are strictly protected by
+          server-side access rules.
+        </p>
+        <div className="flex flex-wrap gap-3 pt-2">
+          {user && (
+            <ButtonLink to={getDefaultPortalPath(effectiveRole)} variant="navy">
+              Go to My Workspace
+            </ButtonLink>
+          )}
+          <ButtonLink to="/" variant="outline">
+            <ArrowLeft className="w-4 h-4" />
+            Return to Homepage
+          </ButtonLink>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function LegalDocumentPage({
+  docKey,
+}: {
+  docKey: 'privacy' | 'terms' | 'refund' | 'antifraud' | 'deletion';
+}) {
+  const doc = LEGAL_DOCUMENTS[docKey];
+  return (
+    <div>
+      <PageBanner
+        eyebrow="Legal & Compliance"
+        title={doc.title}
+        description={doc.summary}
+        meta={[`Last updated ${doc.lastUpdated}`, 'CareerBridge International']}
+      />
+      <section className="max-w-[900px] mx-auto px-4 sm:px-6 lg:px-8 py-14">
+        <div className="bg-white border border-[#DCE3EC] p-7 sm:p-10 space-y-8">
+          {doc.sections.map((sec) => (
+            <div key={sec.heading} className="space-y-2.5">
+              <h2 className="text-lg font-bold text-[#10243A]">{sec.heading}</h2>
+              {sec.body.map((p, i) => (
+                <p key={i} className="text-sm text-[#3B4E64] leading-[1.7]">
+                  {p}
+                </p>
+              ))}
+            </div>
+          ))}
+          <div className="pt-6 border-t border-[#EEF2F6] flex flex-wrap gap-4 text-xs font-medium text-[#2563EB]">
+            <Link to="/privacy-policy" className="hover:underline">Privacy Policy</Link>
+            <Link to="/terms-and-conditions" className="hover:underline">Terms &amp; Conditions</Link>
+            <Link to="/refund-policy" className="hover:underline">Refund Policy</Link>
+            <Link to="/anti-fraud-policy" className="hover:underline">Anti-Fraud Policy</Link>
+            <Link to="/data-deletion" className="hover:underline">Data Deletion</Link>
+          </div>
+        </div>
+      </section>
+    </div>
+  );
+}
+
+export function NotFoundPage() {
+  return (
+    <div className="min-h-[calc(100vh-14rem)] flex items-center justify-center px-4 py-20">
+      <div className="max-w-lg w-full bg-white border border-[#DCE3EC] p-8 sm:p-10 space-y-5">
+        <p className="text-xs font-mono-data text-[#B48F45]">404 · Route Not Found</p>
+        <h1 className="text-3xl font-bold text-[#10243A]">Page not found</h1>
+        <p className="text-sm text-[#3B4E64] leading-relaxed">
+          The page you requested does not exist or may have moved. Browse our verified public
+          directories or inspect the full 77-route map.
+        </p>
+        <div className="flex flex-wrap gap-3 pt-2">
+          <ButtonLink to="/" variant="navy">
+            Homepage
+          </ButtonLink>
+          <ButtonLink to="/jobs" variant="outline">
+            Find Jobs
+          </ButtonLink>
+          <ButtonLink to="/architecture" variant="ghost">
+            Route Map
+          </ButtonLink>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ----------------------------------------------------------------------------
+ * /architecture — Interactive 77-Route Map, Phase Roadmap & Design System
+ * -------------------------------------------------------------------------- */
+export function ArchitectureMapPage() {
+  const [areaFilter, setAreaFilter] = useState<'all' | PortalArea>('all');
+  const [search, setSearch] = useState('');
+
+  const filteredRoutes = useMemo(() => {
+    const kw = search.trim().toLowerCase();
+    return ROUTE_MAP.filter((r) => {
+      if (areaFilter !== 'all' && r.area !== areaFilter) return false;
+      if (kw && !`${r.path} ${r.label} ${r.description}`.toLowerCase().includes(kw)) return false;
+      return true;
+    });
+  }, [areaFilter, search]);
+
+  return (
+    <div>
+      <PageBanner
+        eyebrow="Platform Architecture & Route Map"
+        title="77 Mapped Routes, Design System & Phase Roadmap"
+        description="Complete architectural blueprint for CareerBridge International covering all 74 specified core routes plus 3 legal routes, 9 RBAC roles, Firestore schema, and reusable design tokens."
+        meta={[
+          `${ROUTE_COUNTS.public} public`,
+          `${ROUTE_COUNTS.candidate} candidate`,
+          `${ROUTE_COUNTS.employer} employer`,
+          `${ROUTE_COUNTS.admin} admin`,
+          `${ROUTE_COUNTS.staff} staff`,
+          `${ROUTE_COUNTS.system} system/legal`,
+        ]}
+      />
+
+      <section className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 py-14 space-y-14">
+        {/* Design System Palette Tokens */}
+        <div>
+          <h2 className="text-2xl font-bold text-[#10243A] mb-5">01. Brand Design System Tokens</h2>
+          <div className="grid grid-cols-2 sm:grid-cols-5 gap-4">
+            {[
+              { name: 'Primary Navy', hex: '#10243A', role: 'Authority & headers', dark: true },
+              { name: 'Royal Blue', hex: '#2563EB', role: 'Primary actions (10%)', dark: true },
+              { name: 'Champagne Gold', hex: '#D6B36A', role: 'Quiet institutional accent', dark: false },
+              { name: 'Canvas', hex: '#F5F7FA', role: 'Dominant background (60%)', dark: false },
+              { name: 'Surface White', hex: '#FFFFFF', role: 'Structural panels (30%)', dark: false },
+            ].map((swatch) => (
+              <div key={swatch.hex} className="bg-white border border-[#DCE3EC] overflow-hidden">
+                <div
+                  className="h-20 p-3 flex items-end justify-between"
+                  style={{ backgroundColor: swatch.hex }}
+                >
+                  <span
+                    className={`font-mono-data text-xs font-medium ${
+                      swatch.dark ? 'text-white' : 'text-[#10243A]'
+                    }`}
+                  >
+                    {swatch.hex}
+                  </span>
+                </div>
+                <div className="p-3">
+                  <p className="text-xs font-bold text-[#10243A]">{swatch.name}</p>
+                  <p className="text-[11px] text-[#5C6F85] mt-0.5">{swatch.role}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+          <div className="mt-4 bg-white border border-[#DCE3EC] p-5 flex flex-wrap items-center justify-between gap-4 text-xs text-[#3B4E64]">
+            <span>
+              <strong>Typography:</strong> Manrope (Display &amp; Headings) · Inter (Body) · IBM
+              Plex Mono (Tabular IDs, RL Licences, Metrics)
+            </span>
+            <span className="inline-flex items-center gap-1.5 text-[#15803D] font-medium">
+              <ShieldCheck className="w-4 h-4" />
+              Firestore Security Rules Included
+            </span>
+          </div>
+        </div>
+
+        {/* 10-Phase Roadmap */}
+        <div>
+          <h2 className="text-2xl font-bold text-[#10243A] mb-5">02. Phased Delivery Plan</h2>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {DEVELOPMENT_PHASES.map((p) => (
+              <div
+                key={p.phase}
+                className="bg-white border border-[#DCE3EC] p-5 flex items-start justify-between gap-4"
+              >
+                <div>
+                  <MetaLine items={[`Phase ${String(p.phase).padStart(2, '0')}`]} />
+                  <h3 className="mt-1 text-sm font-bold text-[#10243A]">{p.title}</h3>
+                  <p className="mt-1 text-xs text-[#3B4E64] leading-relaxed">{p.summary}</p>
+                </div>
+                <StatusText status={p.status} />
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Complete 77-Route Interactive Table */}
+        <div>
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-5">
+            <div>
+              <h2 className="text-2xl font-bold text-[#10243A]">
+                03. Complete Canonical Route Map ({filteredRoutes.length} / {ROUTE_COUNTS.total})
+              </h2>
+              <p className="text-xs text-[#5C6F85] mt-1">
+                Protected portal routes enforce RBAC checks and redirect unauthenticated users to
+                /login.
+              </p>
+            </div>
+            <div className="w-full md:w-64">
+              <TextInput
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Filter routes..."
+                aria-label="Filter routes"
+              />
+            </div>
+          </div>
+
+          <div className="inline-flex flex-wrap gap-1 p-1 bg-white border border-[#DCE3EC] mb-4">
+            {(['all', 'public', 'candidate', 'employer', 'admin', 'staff', 'system'] as const).map(
+              (a) => (
+                <button
+                  key={a}
+                  type="button"
+                  onClick={() => setAreaFilter(a)}
+                  className={`px-3 py-1.5 text-xs font-medium rounded-[3px] capitalize cursor-pointer ${
+                    areaFilter === a
+                      ? 'bg-[#10243A] text-white'
+                      : 'text-[#3B4E64] hover:bg-[#F5F7FA]'
+                  }`}
+                >
+                  {a} ({a === 'all' ? ROUTE_COUNTS.total : ROUTE_COUNTS[a]})
+                </button>
+              ),
+            )}
+          </div>
+
+          <div className="bg-white border border-[#DCE3EC] overflow-x-auto">
+            <table className="w-full text-left border-collapse min-w-[780px]">
+              <thead>
+                <tr className="border-b border-[#DCE3EC] bg-[#F5F7FA] text-xs font-semibold text-[#10243A]">
+                  <th className="py-3 px-4 w-12">#</th>
+                  <th className="py-3 px-4">Path</th>
+                  <th className="py-3 px-4">Label</th>
+                  <th className="py-3 px-4">Area</th>
+                  <th className="py-3 px-4">Phase</th>
+                  <th className="py-3 px-4">Status</th>
+                  <th className="py-3 px-4 text-right">Open</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#EEF2F6] text-xs">
+                {filteredRoutes.map((route) => (
+                  <tr key={route.id} className="hover:bg-[#F5F7FA]/60">
+                    <td className="py-2.5 px-4 font-mono-data text-[#5C6F85]">
+                      {String(route.id).padStart(2, '0')}
+                    </td>
+                    <td className="py-2.5 px-4 font-mono-data text-[#10243A]">{route.path}</td>
+                    <td className="py-2.5 px-4 font-medium text-[#10243A]">{route.label}</td>
+                    <td className="py-2.5 px-4 capitalize text-[#5C6F85]">{route.area}</td>
+                    <td className="py-2.5 px-4 font-mono-data text-[#5C6F85]">P{route.phase}</td>
+                    <td className="py-2.5 px-4">
+                      <StatusText status={route.state} />
+                    </td>
+                    <td className="py-2.5 px-4 text-right">
+                      <Link
+                        to={route.examplePath || route.path}
+                        className="text-[#2563EB] hover:underline font-medium"
+                      >
+                        Visit →
+                      </Link>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </div>
+  );
+}
