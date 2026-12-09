@@ -31,6 +31,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { ADMIN_ROLES, ROLE_LABELS, STAFF_ROLES } from '../../config/routes';
+import { BOOTSTRAPPED_ADMIN_EMAIL } from '../../lib/firebase';
 import type { PortalArea, UserRole } from '../../types/domain';
 import { BrandMark } from '../ui/DesignSystem';
 
@@ -58,6 +59,19 @@ export function ProtectedRoute({
 
   if (!isAccountVerified) {
     return <Navigate to="/verify-email" state={{ from: location.pathname }} replace />;
+  }
+
+  const isVerifiedSuperAdmin = Boolean(
+    user.emailVerified && user.email?.toLowerCase() === BOOTSTRAPPED_ADMIN_EMAIL.toLowerCase(),
+  );
+  const isAdminOnlyRoute = Boolean(
+    allowedRoles &&
+      allowedRoles.length > 0 &&
+      allowedRoles.every((role) => ADMIN_ROLES.includes(role)),
+  );
+
+  if (isAdminOnlyRoute && !isVerifiedSuperAdmin) {
+    return <Navigate to="/unauthorized" replace />;
   }
 
   if (allowedRoles && effectiveRole && !allowedRoles.includes(effectiveRole)) {

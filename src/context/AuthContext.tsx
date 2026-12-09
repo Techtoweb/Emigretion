@@ -168,23 +168,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       };
 
       const isVerifiedSession = Boolean(firebaseUser.emailVerified || firebaseUser.phoneNumber);
-      const isBootstrappedAdmin =
+      const isVerifiedSuperAdmin =
         Boolean(firebaseUser.emailVerified) &&
         firebaseUser.email?.toLowerCase() === BOOTSTRAPPED_ADMIN_EMAIL.toLowerCase();
 
-      // Check trusted /admins/{uid} marker without trusting client claims
-      let resolvedAdminRole: UserRole | null = isBootstrappedAdmin ? 'super_admin' : null;
-      try {
-        const adminSnap = await getDoc(doc(db, 'admins', firebaseUser.uid));
-        if (adminSnap.exists()) {
-          const data = adminSnap.data() as { role?: UserRole };
-          if (data.role && ADMIN_ROLES.includes(data.role)) {
-            resolvedAdminRole = data.role;
-          }
-        }
-      } catch {
-        // Non-admin users may receive permission denied if marker does not exist; ignore safely.
-      }
+      const resolvedAdminRole: UserRole | null = isVerifiedSuperAdmin ? 'super_admin' : null;
       setAdminRole(resolvedAdminRole);
 
       const userPath = `users/${firebaseUser.uid}`;
@@ -192,6 +180,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         const snap = await getDoc(doc(db, 'users', firebaseUser.uid));
         if (snap.exists()) {
           const loaded = { ...(snap.data() as UserProfile), uid: snap.id };
+          const safeLoadedRole: UserRole = isVerifiedSuperAdmin
+            ? 'super_admin'
+            : ADMIN_ROLES.includes(loaded.role)
+              ? 'candidate'
+              : loaded.role;
+          const sanitizedProfile: UserProfile = {
+            ...loaded,
+            role: safeLoadedRole,
+          };
           const patch: Record<string, unknown> = {};
           if (mergedOverrides.nationality && !loaded.nationality) {
             patch.nationality = sanitizeString(mergedOverrides.nationality, 80);
@@ -209,15 +206,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           if (Object.keys(patch).length > 0 && isVerifiedSession) {
             patch.updatedAt = serverTimestamp();
             await updateDoc(doc(db, 'users', firebaseUser.uid), patch);
-            Object.assign(loaded, patch);
+            Object.assign(sanitizedProfile, patch);
           }
 
           if (isVerifiedSession) {
             pendingOverridesRef.current = null;
             clearStoredPendingProfile(firebaseUser.uid);
           }
-          setProfile(loaded);
-          return resolvedAdminRole ?? loaded.role;
+          setProfile(sanitizedProfile);
+          return resolvedAdminRole ?? safeLoadedRole;
         }
 
         const resolvedEmail = sanitizeString(
@@ -559,8 +556,20 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     await loadOrCreateUserProfile(auth.currentUser);
   }, [loadOrCreateUserProfile]);
 
+  const isVerifiedBootstrappedAdmin = Boolean(
+    user?.emailVerified &&
+      user.email?.toLowerCase() === BOOTSTRAPPED_ADMIN_EMAIL.toLowerCase(),
+  );
+
+  const clampedProfileRole: UserRole | undefined =
+    profile?.role && !isVerifiedBootstrappedAdmin && ADMIN_ROLES.includes(profile.role)
+      ? 'candidate'
+      : profile?.role;
+
   const effectiveRole: UserRole | null = user
-    ? adminRole ?? profile?.role ?? 'candidate'
+    ? isVerifiedBootstrappedAdmin
+      ? adminRole ?? 'super_admin'
+      : clampedProfileRole ?? 'candidate'
     : null;
 
   const isAccountVerified = Boolean(user && (user.emailVerified || user.phoneNumber));
@@ -571,7 +580,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     profile,
     effectiveRole,
     isAccountVerified,
-    isAdmin: Boolean(effectiveRole && ADMIN_ROLES.includes(effectiveRole)),
+    isAdmin: Boolean(isVerifiedBootstrappedAdmin && effectiveRole === 'super_admin'),
     isStaff: Boolean(effectiveRole && STAFF_ROLES.includes(effectiveRole)),
     signingIn,
     authError,

@@ -36,14 +36,13 @@ service cloud.firestore {
     }
 
     function isBootstrappedAdmin() {
-      return isVerifiedUser() && request.auth.token.email == 'techtowebadmin@gmail.com';
+      return isSignedIn() &&
+        request.auth.token.email_verified == true &&
+        request.auth.token.email == 'techtowebadmin@gmail.com';
     }
 
     function isAdmin() {
-      return isBootstrappedAdmin() || (
-        isVerifiedUser() &&
-        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
-      );
+      return isBootstrappedAdmin();
     }
 
     function isOwner(uid) {
@@ -509,18 +508,11 @@ service cloud.firestore {
       }
     }
 
-    // /admins/{adminId} — Trusted server-side role markers
+    // /admins/{adminId} — Locked; admin access is strictly restricted to verified techtowebadmin@gmail.com
     match /admins/{adminId} {
-      allow get: if isValidId(adminId) && (isOwner(adminId) || isAdmin());
+      allow get: if isValidId(adminId) && isBootstrappedAdmin();
       allow list: if isBootstrappedAdmin();
-      allow create: if isBootstrappedAdmin() &&
-        isValidId(adminId) &&
-        isValidAdminMarker(incoming()) &&
-        incoming().uid == adminId &&
-        incoming().assignedBy == request.auth.uid &&
-        incoming().createdAt == request.time;
-      allow update: if false;
-      allow delete: if isBootstrappedAdmin() && isValidId(adminId);
+      allow create, update, delete: if false;
     }
 
     // /partners/{partnerId} — Active RL partners publicly readable for legal transparency
