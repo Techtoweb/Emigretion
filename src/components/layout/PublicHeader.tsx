@@ -200,20 +200,12 @@ export function PublicHeader() {
               </button>
             </>
           ) : (
-            <>
-              <Link
-                to="/login"
-                className="text-[#3B4E64] hover:text-[#10243A] font-medium whitespace-nowrap shrink-0 transition-colors"
-              >
-                Login
-              </Link>
-              <Link
-                to="/register"
-                className="text-[#10243A] hover:text-[#2563EB] font-semibold whitespace-nowrap shrink-0 transition-colors"
-              >
-                Register
-              </Link>
-            </>
+            <Link
+              to="/login"
+              className="text-[#10243A] hover:text-[#2563EB] font-semibold whitespace-nowrap shrink-0 transition-colors"
+            >
+              Login
+            </Link>
           )}
           <ButtonLink to="/consultation" variant="primary" size="sm">
             Book Consultation
@@ -299,16 +291,11 @@ export function PublicHeader() {
                     Open Portal
                   </ButtonLink>
                 ) : (
-                  <ButtonLink to="/login" variant="outline" size="md" className="w-full">
-                    Login
+                  <ButtonLink to="/login" variant="navy" size="md" className="w-full">
+                    Login / Sign Up
                   </ButtonLink>
                 )}
               </div>
-              {!user && (
-                <ButtonLink to="/register" variant="navy" size="md" className="w-full">
-                  Create Account
-                </ButtonLink>
-              )}
               <ButtonLink to="/consultation" variant="primary" size="md" className="w-full">
                 Book Consultation
               </ButtonLink>

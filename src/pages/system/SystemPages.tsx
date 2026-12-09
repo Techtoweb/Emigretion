@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -29,57 +29,228 @@ import {
   TextInput,
 } from '../../components/ui/DesignSystem';
 
-export function LoginPage() {
+export function AuthPage({ defaultMode = 'login' }: { defaultMode?: 'login' | 'register' }) {
+  const [searchParams] = useSearchParams();
+  const initialMode: 'login' | 'register' =
+    searchParams.get('mode') === 'register' || searchParams.get('type') === 'employer'
+      ? 'register'
+      : defaultMode;
+  const initialType = searchParams.get('type') === 'employer' ? 'employer' : 'candidate';
+
+  const [mode, setMode] = useState<'login' | 'register'>(initialMode);
+  const [accountType, setAccountType] = useState<'candidate' | 'employer'>(initialType);
+
+  useEffect(() => {
+    setMode(
+      searchParams.get('mode') === 'register' || searchParams.get('type') === 'employer'
+        ? 'register'
+        : defaultMode,
+    );
+    if (searchParams.get('type') === 'employer') {
+      setAccountType('employer');
+    }
+  }, [defaultMode, searchParams]);
   const { user, effectiveRole, signingIn, authError, signInWithGoogle, getDefaultPortalPath } =
     useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const from = (location.state as { from?: string } | null)?.from;
 
-  const handleGoogle = async () => {
+  const handleLogin = async () => {
     const role = await signInWithGoogle();
     if (role) {
       navigate(from || getDefaultPortalPath(role), { replace: true });
     }
   };
 
+  const handleRegister = async () => {
+    const role = await signInWithGoogle(accountType);
+    if (!role) return;
+    if (accountType === 'employer' && role === 'candidate') {
+      navigate('/employers', { replace: true });
+    } else {
+      navigate(from || getDefaultPortalPath(role), { replace: true });
+    }
+  };
+
   return (
     <div className="min-h-[calc(100vh-12rem)] flex items-center justify-center px-4 py-16">
-      <div className="max-w-md w-full bg-white border border-[#DCE3EC] p-8 sm:p-10 space-y-6">
-        <div>
+      <div className="max-w-lg w-full bg-white border border-[#DCE3EC] p-8 sm:p-10 space-y-6">
+        <div className="flex items-center justify-between gap-4">
           <BrandMark compact />
-          <h1 className="mt-6 text-2xl font-bold text-[#10243A] tracking-tight">
-            Sign in to CareerBridge
-          </h1>
-          <p className="mt-2 text-sm text-[#3B4E64] leading-relaxed">
-            Access your private Candidate, Employer, Staff, or Admin workspace using verified
-            Google authentication.
-          </p>
+          {!user && (
+            <div
+              role="tablist"
+              aria-label="Authentication mode"
+              className="inline-flex items-center p-1 bg-[#F5F7FA] border border-[#DCE3EC] rounded-[4px]"
+            >
+              <button
+                type="button"
+                role="tab"
+                aria-selected={mode === 'login'}
+                onClick={() => setMode('login')}
+                className={`px-3.5 py-1.5 text-xs font-semibold rounded-[3px] transition-colors cursor-pointer whitespace-nowrap ${
+                  mode === 'login'
+                    ? 'bg-[#10243A] text-white'
+                    : 'text-[#3B4E64] hover:text-[#10243A]'
+                }`}
+              >
+                Login
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={mode === 'register'}
+                onClick={() => setMode('register')}
+                className={`px-3.5 py-1.5 text-xs font-semibold rounded-[3px] transition-colors cursor-pointer whitespace-nowrap ${
+                  mode === 'register'
+                    ? 'bg-[#10243A] text-white'
+                    : 'text-[#3B4E64] hover:text-[#10243A]'
+                }`}
+              >
+                Sign Up
+              </button>
+            </div>
+          )}
         </div>
 
         {user ? (
-          <div className="bg-[#F5F7FA] border border-[#DCE3EC] p-5 space-y-3">
-            <p className="text-xs text-[#5C6F85]">Signed in as</p>
-            <p className="text-sm font-semibold text-[#10243A]">{user.email}</p>
-            <p className="text-xs text-[#3B4E64]">
-              Role: <strong>{effectiveRole ? ROLE_LABELS[effectiveRole] : 'Candidate'}</strong>
-            </p>
+          <div className="bg-[#F5F7FA] border border-[#DCE3EC] p-6 space-y-4">
+            <div>
+              <p className="text-xs text-[#5C6F85]">Signed in as</p>
+              <p className="text-sm font-semibold text-[#10243A] mt-0.5">{user.email}</p>
+              <p className="text-xs text-[#3B4E64] mt-1">
+                Role: <strong>{effectiveRole ? ROLE_LABELS[effectiveRole] : 'Candidate'}</strong>
+              </p>
+            </div>
             <ButtonLink to={getDefaultPortalPath(effectiveRole)} variant="primary" className="w-full">
               Continue to Portal
               <ArrowRight className="w-4 h-4" />
             </ButtonLink>
           </div>
+        ) : mode === 'login' ? (
+          <div className="space-y-6">
+            <div>
+              <h1 className="text-2xl font-bold text-[#10243A] tracking-tight">
+                Sign in to CareerBridge
+              </h1>
+              <p className="mt-2 text-sm text-[#3B4E64] leading-relaxed">
+                Access your private Candidate, Employer, Staff, or Admin workspace using verified
+                Google authentication.
+              </p>
+            </div>
+
+            <div className="space-y-4">
+              <Button
+                type="button"
+                variant="navy"
+                size="lg"
+                onClick={handleLogin}
+                disabled={signingIn}
+                className="w-full"
+              >
+                {signingIn ? 'Signing in…' : 'Continue with Google'}
+              </Button>
+
+              {authError && (
+                <p className="text-xs text-[#B91C1C]" role="alert">
+                  {authError}
+                </p>
+              )}
+
+              <div className="pt-4 border-t border-[#EEF2F6] flex flex-wrap items-center justify-between gap-2 text-xs text-[#5C6F85]">
+                <Link to="/forgot-password" className="hover:text-[#10243A] hover:underline">
+                  Account recovery
+                </Link>
+                <span>
+                  New to CareerBridge?{' '}
+                  <button
+                    type="button"
+                    onClick={() => setMode('register')}
+                    className="font-semibold text-[#2563EB] hover:underline cursor-pointer"
+                  >
+                    Sign Up here
+                  </button>
+                </span>
+              </div>
+            </div>
+
+            <p className="text-[11px] text-[#5C6F85] leading-relaxed">
+              Role-based access control (RBAC) is enforced server-side via Firestore security
+              rules. New accounts default to the non-privileged Candidate role.
+            </p>
+          </div>
         ) : (
-          <div className="space-y-4">
+          <div className="space-y-5">
+            <div>
+              <h1 className="text-2xl font-bold text-[#10243A] tracking-tight">
+                Create your account
+              </h1>
+              <p className="mt-2 text-sm text-[#3B4E64] leading-relaxed">
+                Register securely with your verified Google account. Select your account type to
+                continue.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3" role="radiogroup" aria-label="Account type">
+              <button
+                type="button"
+                role="radio"
+                aria-checked={accountType === 'candidate'}
+                onClick={() => setAccountType('candidate')}
+                className={`p-4 text-left border rounded-[4px] cursor-pointer transition-colors ${
+                  accountType === 'candidate'
+                    ? 'border-[#2563EB] bg-[#EFF6FF]'
+                    : 'border-[#DCE3EC] bg-white hover:bg-[#F5F7FA]'
+                }`}
+              >
+                <p className="text-sm font-bold text-[#10243A]">Candidate</p>
+                <p className="mt-1 text-xs text-[#5C6F85]">
+                  Apply to verified jobs, track cases &amp; documents
+                </p>
+              </button>
+              <button
+                type="button"
+                role="radio"
+                aria-checked={accountType === 'employer'}
+                onClick={() => setAccountType('employer')}
+                className={`p-4 text-left border rounded-[4px] cursor-pointer transition-colors ${
+                  accountType === 'employer'
+                    ? 'border-[#2563EB] bg-[#EFF6FF]'
+                    : 'border-[#DCE3EC] bg-white hover:bg-[#F5F7FA]'
+                }`}
+              >
+                <p className="text-sm font-bold text-[#10243A]">Employer</p>
+                <p className="mt-1 text-xs text-[#5C6F85]">
+                  Submit company verification &amp; hiring requisitions
+                </p>
+              </button>
+            </div>
+
+            {accountType === 'employer' && (
+              <ComplianceNotice title="Employer Role Verification">
+                To prevent fake job postings, self-registered accounts start with Candidate
+                permissions until our Admin team verifies your company registration submitted via{' '}
+                <Link to="/employers" className="underline text-[#10243A]">
+                  Employer Solutions
+                </Link>
+                .
+              </ComplianceNotice>
+            )}
+
             <Button
               type="button"
-              variant="navy"
+              variant="primary"
               size="lg"
-              onClick={handleGoogle}
+              onClick={handleRegister}
               disabled={signingIn}
               className="w-full"
             >
-              {signingIn ? 'Signing in…' : 'Continue with Google'}
+              {signingIn
+                ? 'Creating session…'
+                : accountType === 'employer'
+                  ? 'Sign Up with Google & Verify Company'
+                  : 'Sign Up with Google'}
             </Button>
 
             {authError && (
@@ -88,145 +259,46 @@ export function LoginPage() {
               </p>
             )}
 
-            <div className="pt-4 border-t border-[#EEF2F6] flex items-center justify-between text-xs text-[#5C6F85]">
-              <Link to="/forgot-password" className="hover:text-[#10243A] hover:underline">
-                Account recovery
-              </Link>
-              <Link to="/register" className="font-semibold text-[#2563EB] hover:underline">
-                Create account
-              </Link>
+            <div className="pt-4 border-t border-[#EEF2F6] space-y-2 text-xs text-[#5C6F85] leading-relaxed">
+              <p>
+                By signing up you agree to our{' '}
+                <Link to="/terms-and-conditions" className="underline text-[#10243A]">
+                  Terms &amp; Conditions
+                </Link>
+                ,{' '}
+                <Link to="/privacy-policy" className="underline text-[#10243A]">
+                  Privacy Policy
+                </Link>
+                , and{' '}
+                <Link to="/anti-fraud-policy" className="underline text-[#10243A]">
+                  Anti-Fraud Policy
+                </Link>
+                .
+              </p>
+              <p>
+                Already have an account?{' '}
+                <button
+                  type="button"
+                  onClick={() => setMode('login')}
+                  className="font-semibold text-[#2563EB] hover:underline cursor-pointer"
+                >
+                  Login here
+                </button>
+              </p>
             </div>
           </div>
         )}
-
-        <p className="text-[11px] text-[#5C6F85] leading-relaxed">
-          Role-based access control (RBAC) is enforced server-side via Firestore security rules. New
-          accounts default to the non-privileged Candidate role.
-        </p>
       </div>
     </div>
   );
 }
 
+export function LoginPage() {
+  return <AuthPage defaultMode="login" />;
+}
+
 export function RegisterPage() {
-  const [searchParams] = useSearchParams();
-  const initialType = searchParams.get('type') === 'employer' ? 'employer' : 'candidate';
-  const [accountType, setAccountType] = useState<'candidate' | 'employer'>(initialType);
-  const { signingIn, authError, signInWithGoogle, getDefaultPortalPath } = useAuth();
-  const navigate = useNavigate();
-
-  const handleRegister = async () => {
-    const role = await signInWithGoogle(accountType);
-    if (!role) return;
-    if (accountType === 'employer' && role === 'candidate') {
-      navigate('/employers', { replace: true });
-    } else {
-      navigate(getDefaultPortalPath(role), { replace: true });
-    }
-  };
-
-  return (
-    <div className="min-h-[calc(100vh-12rem)] flex items-center justify-center px-4 py-16">
-      <div className="max-w-lg w-full bg-white border border-[#DCE3EC] p-8 sm:p-10 space-y-6">
-        <div>
-          <BrandMark compact />
-          <h1 className="mt-6 text-2xl font-bold text-[#10243A] tracking-tight">
-            Create your account
-          </h1>
-          <p className="mt-2 text-sm text-[#3B4E64] leading-relaxed">
-            Register securely with your verified Google account. Privileged roles (Employer, Staff,
-            Admin) require server-side verification and approval.
-          </p>
-        </div>
-
-        <div className="grid grid-cols-2 gap-3" role="radiogroup" aria-label="Account type">
-          <button
-            type="button"
-            role="radio"
-            aria-checked={accountType === 'candidate'}
-            onClick={() => setAccountType('candidate')}
-            className={`p-4 text-left border rounded-[4px] cursor-pointer transition-colors ${
-              accountType === 'candidate'
-                ? 'border-[#2563EB] bg-[#EFF6FF]'
-                : 'border-[#DCE3EC] bg-white hover:bg-[#F5F7FA]'
-            }`}
-          >
-            <p className="text-sm font-bold text-[#10243A]">Candidate</p>
-            <p className="mt-1 text-xs text-[#5C6F85]">
-              Apply to verified jobs, track cases &amp; documents
-            </p>
-          </button>
-          <button
-            type="button"
-            role="radio"
-            aria-checked={accountType === 'employer'}
-            onClick={() => setAccountType('employer')}
-            className={`p-4 text-left border rounded-[4px] cursor-pointer transition-colors ${
-              accountType === 'employer'
-                ? 'border-[#2563EB] bg-[#EFF6FF]'
-                : 'border-[#DCE3EC] bg-white hover:bg-[#F5F7FA]'
-            }`}
-          >
-            <p className="text-sm font-bold text-[#10243A]">Employer</p>
-            <p className="mt-1 text-xs text-[#5C6F85]">
-              Submit company verification &amp; hiring requisitions
-            </p>
-          </button>
-        </div>
-
-        {accountType === 'employer' && (
-          <ComplianceNotice title="Employer Role Verification">
-            To prevent fake job postings, self-registered accounts start with Candidate permissions
-            until our Admin team verifies your company registration submitted via{' '}
-            <Link to="/employers" className="underline text-[#10243A]">
-              Employer Solutions
-            </Link>
-            .
-          </ComplianceNotice>
-        )}
-
-        <Button
-          type="button"
-          variant="primary"
-          size="lg"
-          onClick={handleRegister}
-          disabled={signingIn}
-          className="w-full"
-        >
-          {signingIn
-            ? 'Creating session…'
-            : accountType === 'employer'
-              ? 'Continue with Google & Verify Company'
-              : 'Register with Google'}
-        </Button>
-
-        {authError && (
-          <p className="text-xs text-[#B91C1C]" role="alert">
-            {authError}
-          </p>
-        )}
-
-        <p className="text-xs text-[#5C6F85] leading-relaxed">
-          By registering you agree to our{' '}
-          <Link to="/terms-and-conditions" className="underline text-[#10243A]">
-            Terms &amp; Conditions
-          </Link>
-          ,{' '}
-          <Link to="/privacy-policy" className="underline text-[#10243A]">
-            Privacy Policy
-          </Link>
-          , and{' '}
-          <Link to="/anti-fraud-policy" className="underline text-[#10243A]">
-            Anti-Fraud Policy
-          </Link>
-          . Already have an account?{' '}
-          <Link to="/login" className="font-semibold text-[#2563EB] hover:underline">
-            Login
-          </Link>
-        </p>
-      </div>
-    </div>
-  );
+  return <AuthPage defaultMode="register" />;
 }
 
 export function ForgotPasswordPage() {
