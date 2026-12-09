@@ -130,13 +130,14 @@ export const FOOTER_COLUMNS = [
 ] as const;
 
 export const JOB_CATEGORIES = [
+  'Hospitality & Culinary',
+  'Property Safety & Security',
+  'Finance & Business Operations',
   'Engineering & Construction',
   'Healthcare & Nursing',
   'Information Technology',
-  'Hospitality & Culinary',
   'Manufacturing & Skilled Trades',
   'Logistics & Supply Chain',
   'Agriculture & Food Processing',
   'Caregiving & Social Services',
-  'Finance & Business Operations',
 ] as const;

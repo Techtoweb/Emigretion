@@ -41,7 +41,7 @@ export function ProtectedRoute({
   allowedRoles?: UserRole[];
   children: React.ReactNode;
 }) {
-  const { authReady, user, effectiveRole } = useAuth();
+  const { authReady, user, isAccountVerified, effectiveRole } = useAuth();
   const location = useLocation();
 
   if (!authReady) {
@@ -56,8 +56,8 @@ export function ProtectedRoute({
     return <Navigate to="/login" state={{ from: location.pathname }} replace />;
   }
 
-  if (!user.emailVerified) {
-    return <Navigate to="/verify-email" replace />;
+  if (!isAccountVerified) {
+    return <Navigate to="/verify-email" state={{ from: location.pathname }} replace />;
   }
 
   if (allowedRoles && effectiveRole && !allowedRoles.includes(effectiveRole)) {

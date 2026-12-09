@@ -2,6 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, CheckCircle2, Lock, Trash2 } from 'lucide-react';
 import { PortalLayout } from '../../components/layout/PortalLayout';
+import { ApplicationDossierSection } from '../../components/applications/ApplicationDossierSection';
+import { formatJobSalary, RadissonLogoMark } from '../../components/branding/RadissonBranding';
 import { useAuth } from '../../context/AuthContext';
 import {
   createSupportTicket,
@@ -17,6 +19,7 @@ import {
   updateOwnProfile,
 } from '../../services/repository';
 import { ALLOWED_DOCUMENT_MIME_TYPES, VALIDATION_LIMITS } from '../../lib/validation';
+import { WORLD_COUNTRIES } from '../../data/worldCountries';
 import type {
   CandidateDocument,
   ConsultationBooking,
@@ -214,9 +217,9 @@ export function CandidateDashboardPage() {
 
 export function CandidateProfilePage() {
   const { user, profile, refreshProfile } = useAuth();
-  const [displayName, setDisplayName] = useState(profile?.displayName || '');
-  const [phone, setPhone] = useState(profile?.phone || '');
-  const [nationality, setNationality] = useState(profile?.nationality || 'Bangladeshi');
+  const [displayName, setDisplayName] = useState(profile?.displayName || user?.displayName || '');
+  const [phone, setPhone] = useState(profile?.phone || user?.phoneNumber || '');
+  const [nationality, setNationality] = useState(profile?.nationality || '');
   const [currentCity, setCurrentCity] = useState(profile?.currentCity || '');
   const [educationLevel, setEducationLevel] = useState(profile?.educationLevel || '');
   const [yearsExperience, setYearsExperience] = useState(String(profile?.yearsExperience ?? 0));
@@ -282,12 +285,22 @@ export function CandidateProfilePage() {
             </FormField>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <FormField id="cp-nat" label="Nationality">
-              <TextInput
+            <FormField id="cp-nat" label="Country / Nationality">
+              <SelectInput
                 id="cp-nat"
                 value={nationality}
                 onChange={(e) => setNationality(e.target.value)}
-              />
+              >
+                <option value="">Select your country</option>
+                {nationality && !WORLD_COUNTRIES.some((c) => c.name === nationality) && (
+                  <option value={nationality}>{nationality}</option>
+                )}
+                {WORLD_COUNTRIES.map((c) => (
+                  <option key={c.code} value={c.name}>
+                    {c.name}
+                  </option>
+                ))}
+              </SelectInput>
             </FormField>
             <FormField id="cp-city" label="Current City">
               <TextInput
@@ -558,19 +571,36 @@ export function CandidateJobsPage() {
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
           {jobs.map((j) => (
-            <Link
+            <div
               key={j.id}
-              to={`/jobs/${j.slug}`}
-              className="bg-white border border-[#DCE3EC] hover:border-[#10243A] p-6 transition-colors"
+              className="bg-white border border-[#DCE3EC] hover:border-[#10243A] p-6 transition-colors flex flex-col justify-between gap-4"
             >
-              <MetaLine items={[j.countryName, j.city, j.partnerRlNumber]} />
-              <h2 className="mt-2 text-lg font-bold text-[#10243A]">{j.title}</h2>
-              <p className="text-sm text-[#3B4E64]">{j.employerName}</p>
-              <p className="mt-3 text-xs font-mono-data text-[#10243A]">
-                {j.salaryCurrency} {j.salaryMin.toLocaleString()} – {j.salaryMax.toLocaleString()}{' '}
-                / {j.salaryPeriod}
-              </p>
-            </Link>
+              <div>
+                {j.employerBrand === 'Radisson Hotel Group' && (
+                  <div className="mb-3 pb-2.5 border-b border-[#EEF2F6]">
+                    <RadissonLogoMark subBrand={j.hotelSubBrand || j.department} />
+                  </div>
+                )}
+                <MetaLine items={[j.countryName, j.city, j.department || j.partnerRlNumber]} />
+                <Link to={`/jobs/${j.slug}`} className="block">
+                  <h2 className="mt-2 text-lg font-bold text-[#10243A] hover:text-[#2563EB]">
+                    {j.title}
+                  </h2>
+                </Link>
+                <p className="text-sm text-[#3B4E64]">{j.hotelProperty || j.employerName}</p>
+                <p className="mt-3 text-xs font-mono-data text-[#10243A]">
+                  {formatJobSalary(j)}
+                </p>
+              </div>
+              <div className="pt-3 border-t border-[#EEF2F6] flex items-center justify-between">
+                <Link to={`/jobs/${j.slug}`} className="text-xs font-medium text-[#3B4E64] hover:underline">
+                  View Details
+                </Link>
+                <ButtonLink to={`/jobs/${j.slug}/apply`} variant="primary" size="sm">
+                  Apply Now
+                </ButtonLink>
+              </div>
+            </div>
           ))}
         </div>
       )}
@@ -740,12 +770,6 @@ export function CandidateApplicationDetailPage() {
             </div>
             <StatusText status={app.status} />
           </div>
-          {app.coverNote && (
-            <div className="pt-4 border-t border-[#EEF2F6]">
-              <h2 className="text-xs font-semibold text-[#5C6F85] mb-1.5">Submitted Cover Note</h2>
-              <p className="text-sm text-[#3B4E64] leading-relaxed">{app.coverNote}</p>
-            </div>
-          )}
           <div className="pt-4 border-t border-[#EEF2F6]">
             <h2 className="text-xs font-semibold text-[#5C6F85] mb-1.5">Next Steps</h2>
             <p className="text-sm text-[#3B4E64]">
@@ -753,6 +777,7 @@ export function CandidateApplicationDetailPage() {
                 'Your application is queued for recruitment officer screening against employer criteria.'}
             </p>
           </div>
+          <ApplicationDossierSection app={app} />
         </div>
       )}
     </PortalLayout>

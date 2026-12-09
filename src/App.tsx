@@ -14,6 +14,7 @@ import { ADMIN_ROLES, ProtectedRoute, STAFF_ROLES } from './components/layout/Po
 // Homepage & Public Routes (20 routes)
 import { HomePage } from './pages/HomePage';
 import { JobDetailPage, JobsPage } from './pages/public/JobsPages';
+import { JobApplyPage } from './pages/public/JobApplyPage';
 import { CountriesPage, CountryDetailPage } from './pages/public/CountriesPages';
 import {
   AboutPage,
@@ -137,6 +138,7 @@ export default function App() {
               <Route path="/about" element={<AboutPage />} />
               <Route path="/jobs" element={<JobsPage />} />
               <Route path="/jobs/:slug" element={<JobDetailPage />} />
+              <Route path="/jobs/:slug/apply" element={<JobApplyPage />} />
               <Route path="/countries" element={<CountriesPage />} />
               <Route path="/countries/:slug" element={<CountryDetailPage />} />
               <Route path="/services/recruitment" element={<RecruitmentServicesPage />} />

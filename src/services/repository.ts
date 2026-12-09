@@ -22,6 +22,7 @@ import {
   slugify,
   VALIDATION_LIMITS,
 } from '../lib/validation';
+import { RADISSON_JOBS } from '../data/radissonJobs';
 import type {
   ApplicationStatus,
   CandidateDocument,
@@ -45,6 +46,7 @@ import type {
 
 export async function listPublishedJobs(maxItems = 50): Promise<JobPosting[]> {
   const path = 'jobs';
+  let firestoreJobs: JobPosting[] = [];
   try {
     const q = query(
       collection(db, path),
@@ -52,16 +54,24 @@ export async function listPublishedJobs(maxItems = 50): Promise<JobPosting[]> {
       limit(Math.min(maxItems, 100)),
     );
     const snap = await getDocs(q);
-    return snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<JobPosting, 'id'>) }));
-  } catch (error) {
-    handleFirestoreError(error, OperationType.LIST, path);
+    firestoreJobs = snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<JobPosting, 'id'>) }));
+  } catch {
+    // Fall back cleanly to curated verified catalog if Firestore list query is unavailable
+    firestoreJobs = [];
   }
+
+  const seenSlugs = new Set(firestoreJobs.map((j) => j.slug));
+  const merged = [
+    ...firestoreJobs,
+    ...RADISSON_JOBS.filter((j) => !seenSlugs.has(j.slug)),
+  ];
+  return merged.slice(0, maxItems);
 }
 
 export async function getPublishedJobBySlug(slug: string): Promise<JobPosting | null> {
   const path = 'jobs';
+  const cleanSlug = sanitizeString(slug.toLowerCase(), VALIDATION_LIMITS.slugMaxLength);
   try {
-    const cleanSlug = sanitizeString(slug.toLowerCase(), VALIDATION_LIMITS.slugMaxLength);
     const q = query(
       collection(db, path),
       where('status', '==', 'published'),
@@ -69,12 +79,14 @@ export async function getPublishedJobBySlug(slug: string): Promise<JobPosting | 
       limit(1),
     );
     const snap = await getDocs(q);
-    if (snap.empty) return null;
-    const first = snap.docs[0];
-    return { id: first.id, ...(first.data() as Omit<JobPosting, 'id'>) };
-  } catch (error) {
-    handleFirestoreError(error, OperationType.LIST, path);
+    if (!snap.empty) {
+      const first = snap.docs[0];
+      return { id: first.id, ...(first.data() as Omit<JobPosting, 'id'>) };
+    }
+  } catch {
+    // Check curated Radisson catalog below
   }
+  return RADISSON_JOBS.find((j) => j.slug === cleanSlug) || null;
 }
 
 export async function listVerifiedPartners(maxItems = 50): Promise<RecruitingPartner[]> {
@@ -327,6 +339,24 @@ export async function removeSavedJob(uid: string, jobId: string): Promise<void> 
 export async function submitJobApplication(input: {
   candidateUid: string;
   candidateName: string;
+  applicantEmail?: string;
+  applicantPhone?: string;
+  dateOfBirth?: string;
+  nationality?: string;
+  currentLocation?: string;
+  passportNumber?: string;
+  passportIssuingCountry?: string;
+  passportExpiryDate?: string;
+  highestEducation?: string;
+  degreeTitle?: string;
+  institutionName?: string;
+  graduationYear?: string;
+  yearsExperience?: number;
+  currentJobTitle?: string;
+  languageProficiency?: string;
+  skills?: string;
+  availability?: string;
+  attachedDocuments?: string[];
   job: JobPosting;
   coverNote?: string;
   consentSharedWithEmployer: boolean;
@@ -349,6 +379,66 @@ export async function submitJobApplication(input: {
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
     };
+    if (input.applicantEmail && input.applicantEmail.trim()) {
+      payload.applicantEmail = sanitizeString(input.applicantEmail, VALIDATION_LIMITS.emailMaxLength);
+    }
+    if (input.applicantPhone && input.applicantPhone.trim()) {
+      payload.applicantPhone = sanitizeString(input.applicantPhone, VALIDATION_LIMITS.phoneMaxLength);
+    }
+    if (input.dateOfBirth && input.dateOfBirth.trim()) {
+      payload.dateOfBirth = sanitizeString(input.dateOfBirth, 20);
+    }
+    if (input.nationality && input.nationality.trim()) {
+      payload.nationality = sanitizeString(input.nationality, 80);
+    }
+    if (input.currentLocation && input.currentLocation.trim()) {
+      payload.currentLocation = sanitizeString(input.currentLocation, 120);
+    }
+    if (input.passportNumber && input.passportNumber.trim()) {
+      payload.passportNumber = sanitizeString(
+        input.passportNumber.toUpperCase().replace(/\s+/g, ''),
+        24,
+      );
+    }
+    if (input.passportIssuingCountry && input.passportIssuingCountry.trim()) {
+      payload.passportIssuingCountry = sanitizeString(input.passportIssuingCountry, 80);
+    }
+    if (input.passportExpiryDate && input.passportExpiryDate.trim()) {
+      payload.passportExpiryDate = sanitizeString(input.passportExpiryDate, 20);
+    }
+    if (input.highestEducation && input.highestEducation.trim()) {
+      payload.highestEducation = sanitizeString(input.highestEducation, 120);
+    }
+    if (input.degreeTitle && input.degreeTitle.trim()) {
+      payload.degreeTitle = sanitizeString(input.degreeTitle, 160);
+    }
+    if (input.institutionName && input.institutionName.trim()) {
+      payload.institutionName = sanitizeString(input.institutionName, 160);
+    }
+    if (input.graduationYear && input.graduationYear.trim()) {
+      payload.graduationYear = sanitizeString(input.graduationYear, 10);
+    }
+    if (typeof input.yearsExperience === 'number' && !Number.isNaN(input.yearsExperience)) {
+      payload.yearsExperience = Math.max(0, Math.min(60, Math.round(input.yearsExperience)));
+    }
+    if (input.currentJobTitle && input.currentJobTitle.trim()) {
+      payload.currentJobTitle = sanitizeString(input.currentJobTitle, 160);
+    }
+    if (input.languageProficiency && input.languageProficiency.trim()) {
+      payload.languageProficiency = sanitizeString(input.languageProficiency, 200);
+    }
+    if (input.skills && input.skills.trim()) {
+      payload.skills = sanitizeString(input.skills, 400);
+    }
+    if (input.availability && input.availability.trim()) {
+      payload.availability = sanitizeString(input.availability, 60);
+    }
+    if (input.attachedDocuments && input.attachedDocuments.length > 0) {
+      payload.attachedDocuments = input.attachedDocuments
+        .map((item) => sanitizeString(item, 240))
+        .filter(Boolean)
+        .slice(0, VALIDATION_LIMITS.maxArrayItems);
+    }
     if (input.coverNote && input.coverNote.trim()) {
       payload.coverNote = sanitizeMultiline(input.coverNote, VALIDATION_LIMITS.messageMaxLength);
     }

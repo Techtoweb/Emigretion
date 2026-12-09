@@ -1,7 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, Bookmark, BookmarkCheck, CheckCircle2, Search, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, Bookmark, BookmarkCheck, Search, ShieldCheck } from 'lucide-react';
 import { DESTINATION_COUNTRIES } from '../../data/countries';
+import { RADISSON_HOTEL_GROUP_BRAND } from '../../data/radissonJobs';
 import { JOB_CATEGORIES } from '../../config/navigation';
 import {
   getPublishedJobBySlug,
@@ -9,22 +10,20 @@ import {
   listSavedJobs,
   removeSavedJob,
   saveJobForCandidate,
-  submitJobApplication,
 } from '../../services/repository';
 import { useAuth } from '../../context/AuthContext';
 import type { JobPosting } from '../../types/domain';
+import { formatJobSalary, RadissonLogoMark } from '../../components/branding/RadissonBranding';
 import {
   Button,
   ButtonLink,
   CardSkeletonGrid,
   ComplianceNotice,
   EmptyState,
-  FormField,
   MetaLine,
   PageBanner,
   Pagination,
   SelectInput,
-  TextareaInput,
   TextInput,
 } from '../../components/ui/DesignSystem';
 
@@ -75,6 +74,19 @@ export function JobsPage() {
     };
   }, []);
 
+  const countryOptions = useMemo(() => {
+    const map = new Map<string, string>();
+    DESTINATION_COUNTRIES.forEach((c) => map.set(c.slug, c.name));
+    jobs.forEach((j) => {
+      if (j.countrySlug && j.countryName && !map.has(j.countrySlug)) {
+        map.set(j.countrySlug, j.countryName);
+      }
+    });
+    return Array.from(map.entries())
+      .map(([slugKey, name]) => ({ slug: slugKey, name }))
+      .sort((a, b) => a.name.localeCompare(b.name));
+  }, [jobs]);
+
   const filtered = useMemo(() => {
     const kw = q.trim().toLowerCase();
     const langKw = language.trim().toLowerCase();
@@ -88,7 +100,7 @@ export function JobsPage() {
       if (expNum !== null && job.experienceMinYears > expNum) return false;
       if (langKw && !job.languageRequirement.toLowerCase().includes(langKw)) return false;
       if (kw) {
-        const hay = `${job.title} ${job.employerName} ${job.city} ${job.countryName} ${job.category} ${job.description}`.toLowerCase();
+        const hay = `${job.title} ${job.employerName} ${job.employerBrand || ''} ${job.hotelProperty || ''} ${job.department || ''} ${job.city} ${job.countryName} ${job.category} ${job.description}`.toLowerCase();
         if (!hay.includes(kw)) return false;
       }
       return true;
@@ -119,13 +131,61 @@ export function JobsPage() {
   return (
     <div>
       <PageBanner
-        eyebrow="Verified Global Vacancies"
+        eyebrow="Verified Global Vacancies · Radisson Hotel Group Showcase"
         title="Find Verified International Jobs"
-        description="Every listing published here is approved by Admin compliance review, backed by a verified overseas employer, and routed through an active RL-licensed Bangladesh partner agency."
-        meta={[`${filtered.length} matching vacancies`, 'Zero scraped ads', 'Updated live']}
+        description="Browse live hospitality, hotel operations, finance, sales, and corporate roles across Radisson Hotel Group properties worldwide—each with its own direct application form."
+        meta={[`${filtered.length} matching vacancies`, 'Radisson Hotel Group featured', 'Direct per-job apply']}
       />
 
       <section className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 py-12">
+        {/* Radisson Hotel Group Employer Brand Banner */}
+        <div className="mb-8 bg-[#10243A] text-white border border-[#10243A] p-6 sm:p-7 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+          <div className="space-y-2.5 max-w-2xl">
+            <RadissonLogoMark inverted subBrand={RADISSON_HOTEL_GROUP_BRAND.subBrands.join(' · ')} />
+            <h2 className="text-lg sm:text-xl font-bold text-white">
+              {RADISSON_HOTEL_GROUP_BRAND.tagline}
+            </h2>
+            <p className="text-xs sm:text-sm text-white/80 leading-relaxed">
+              {RADISSON_HOTEL_GROUP_BRAND.summary}
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2 shrink-0">
+            {[
+              'Germany',
+              'Belgium',
+              'United Kingdom',
+              'United Arab Emirates',
+              'Saudi Arabia',
+              'India',
+              'Netherlands',
+              'France',
+              'Vietnam',
+              'Spain',
+            ].map(
+              (cName) => {
+                const match = countryOptions.find((opt) => opt.name === cName);
+                if (!match) return null;
+                return (
+                  <button
+                    key={match.slug}
+                    type="button"
+                    onClick={() => {
+                      setCountry(match.slug);
+                      setPage(1);
+                    }}
+                    className={`px-3 py-1.5 text-xs border rounded-[4px] cursor-pointer transition-colors ${
+                      country === match.slug
+                        ? 'bg-[#D6B36A] text-[#10243A] border-[#D6B36A] font-semibold'
+                        : 'border-white/25 text-white/85 hover:border-white'
+                    }`}
+                  >
+                    {match.name}
+                  </button>
+                );
+              },
+            )}
+          </div>
+        </div>
         {/* Category Quick Selector */}
         {searchParams.get('view') === 'categories' && (
           <div className="mb-8 bg-white border border-[#DCE3EC] p-6">
@@ -200,7 +260,7 @@ export function JobsPage() {
                 }}
               >
                 <option value="">All countries</option>
-                {DESTINATION_COUNTRIES.map((c) => (
+                {countryOptions.map((c) => (
                   <option key={c.slug} value={c.slug}>
                     {c.name}
                   </option>
@@ -367,38 +427,57 @@ export function JobsPage() {
           <>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               {paginated.map((job) => (
-                <Link
+                <div
                   key={job.id}
-                  to={`/jobs/${job.slug}`}
-                  className="group bg-white border border-[#DCE3EC] hover:border-[#10243A] p-6 flex flex-col justify-between transition-colors"
+                  className="bg-white border border-[#DCE3EC] hover:border-[#10243A] p-6 flex flex-col justify-between transition-colors"
                 >
                   <div>
+                    {job.employerBrand === 'Radisson Hotel Group' && (
+                      <div className="mb-3 pb-3 border-b border-[#EEF2F6]">
+                        <RadissonLogoMark subBrand={job.hotelSubBrand || job.department} />
+                      </div>
+                    )}
                     <MetaLine
                       items={[
                         job.featured ? 'Featured' : null,
                         job.countryName,
                         job.city,
-                        job.employmentType.replace('_', ' '),
+                        job.employmentScheduleLabel || job.employmentType.replace('_', ' '),
                       ]}
                     />
-                    <h3 className="mt-2.5 text-lg font-bold text-[#10243A] group-hover:text-[#2563EB] transition-colors">
-                      {job.title}
-                    </h3>
-                    <p className="mt-1 text-sm text-[#3B4E64]">{job.employerName}</p>
+                    <Link to={`/jobs/${job.slug}`} className="block group">
+                      <h3 className="mt-2.5 text-lg font-bold text-[#10243A] group-hover:text-[#2563EB] transition-colors">
+                        {job.title}
+                      </h3>
+                    </Link>
+                    <p className="mt-1 text-sm text-[#3B4E64]">
+                      {job.hotelProperty || job.employerName}
+                    </p>
                     <p className="mt-3 text-sm font-mono-data font-medium text-[#10243A] tabular-nums">
-                      {job.salaryCurrency} {job.salaryMin.toLocaleString()} –{' '}
-                      {job.salaryMax.toLocaleString()} / {job.salaryPeriod}
+                      {formatJobSalary(job)}
                     </p>
                     <p className="mt-2 text-xs text-[#5C6F85]">
-                      {job.category} · Min {job.experienceMinYears} yrs exp · {job.vacancies}{' '}
-                      {job.vacancies === 1 ? 'vacancy' : 'vacancies'}
+                      {job.department || job.category} · Min {job.experienceMinYears} yrs exp
                     </p>
                   </div>
-                  <div className="mt-5 pt-4 border-t border-[#EEF2F6] flex items-center justify-between text-xs text-[#5C6F85]">
-                    <span className="font-mono-data text-[#10243A]">{job.partnerRlNumber}</span>
-                    <span className="tabular-nums">Closes {job.deadline}</span>
+                  <div className="mt-5 pt-4 border-t border-[#EEF2F6] space-y-3">
+                    <div className="flex items-center justify-between text-xs text-[#5C6F85]">
+                      <span className="font-mono-data text-[#10243A]">{job.partnerRlNumber}</span>
+                      <span className="tabular-nums">Closes {job.deadline}</span>
+                    </div>
+                    <div className="flex items-center justify-between gap-2">
+                      <Link
+                        to={`/jobs/${job.slug}`}
+                        className="text-xs font-semibold text-[#3B4E64] hover:text-[#10243A] hover:underline"
+                      >
+                        View Details
+                      </Link>
+                      <ButtonLink to={`/jobs/${job.slug}/apply`} variant="primary" size="sm">
+                        Apply Now
+                      </ButtonLink>
+                    </div>
                   </div>
-                </Link>
+                </div>
               ))}
             </div>
             <div className="mt-8">
@@ -428,19 +507,12 @@ export function JobsPage() {
 export function JobDetailPage() {
   const { slug } = useParams<{ slug: string }>();
   const navigate = useNavigate();
-  const { user, profile } = useAuth();
+  const { user } = useAuth();
 
   const [job, setJob] = useState<JobPosting | null>(null);
   const [loading, setLoading] = useState(true);
   const [saved, setSaved] = useState(false);
   const [savingBookmark, setSavingBookmark] = useState(false);
-
-  const [showApplyForm, setShowApplyForm] = useState(false);
-  const [coverNote, setCoverNote] = useState('');
-  const [consent, setConsent] = useState(false);
-  const [applying, setApplying] = useState(false);
-  const [appliedRef, setAppliedRef] = useState<string | null>(null);
-  const [applyError, setApplyError] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -490,35 +562,6 @@ export function JobDetailPage() {
     }
   };
 
-  const handleApply = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!user || !job) {
-      navigate('/login', { state: { from: `/jobs/${slug}` } });
-      return;
-    }
-    if (!consent) {
-      setApplyError('You must provide explicit consent to share your application with the verified employer and named RL partner.');
-      return;
-    }
-    setApplying(true);
-    setApplyError(null);
-    try {
-      const res = await submitJobApplication({
-        candidateUid: user.uid,
-        candidateName: profile?.displayName || user.displayName || user.email || 'Candidate',
-        job,
-        coverNote,
-        consentSharedWithEmployer: consent,
-      });
-      setAppliedRef(res.referenceCode);
-      setShowApplyForm(false);
-    } catch {
-      setApplyError('Unable to submit application right now. Please try again.');
-    } finally {
-      setApplying(false);
-    }
-  };
-
   if (loading) {
     return (
       <div className="max-w-[1100px] mx-auto px-4 sm:px-6 lg:px-8 py-16">
@@ -558,19 +601,26 @@ export function JobDetailPage() {
           </Link>
           <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
             <div>
+              {job.employerBrand === 'Radisson Hotel Group' && (
+                <div className="mb-4">
+                  <RadissonLogoMark inverted subBrand={job.hotelSubBrand || job.department} />
+                </div>
+              )}
               <MetaLine
                 inverted
                 items={[
                   job.countryName,
                   job.city,
-                  job.category,
-                  job.employmentType.replace('_', ' '),
+                  job.department || job.category,
+                  job.employmentScheduleLabel || job.employmentType.replace('_', ' '),
                 ]}
               />
               <h1 className="mt-3 text-3xl sm:text-4xl font-bold text-white tracking-tight">
                 {job.title}
               </h1>
-              <p className="mt-2 text-base text-white/85">{job.employerName}</p>
+              <p className="mt-2 text-base text-white/85">
+                {job.hotelProperty || job.employerName}
+              </p>
             </div>
             <div className="flex flex-wrap items-center gap-3 shrink-0">
               <Button
@@ -581,19 +631,9 @@ export function JobDetailPage() {
                 {saved ? <BookmarkCheck className="w-4 h-4" /> : <Bookmark className="w-4 h-4" />}
                 {saved ? 'Saved' : 'Save Job'}
               </Button>
-              <Button
-                variant="primary"
-                size="lg"
-                onClick={() => {
-                  if (!user) {
-                    navigate('/login', { state: { from: `/jobs/${job.slug}` } });
-                  } else {
-                    setShowApplyForm(true);
-                  }
-                }}
-              >
+              <ButtonLink to={`/jobs/${job.slug}/apply`} variant="primary" size="lg">
                 Apply Now
-              </Button>
+              </ButtonLink>
             </div>
           </div>
         </div>
@@ -601,80 +641,6 @@ export function JobDetailPage() {
 
       <section className="max-w-[1160px] mx-auto px-4 sm:px-6 lg:px-8 py-12 grid grid-cols-1 lg:grid-cols-12 gap-8">
         <div className="lg:col-span-8 space-y-8">
-          {appliedRef && (
-            <div className="bg-[#F0FDF4] border border-[#BBF7D0] p-6">
-              <div className="flex items-start gap-3">
-                <CheckCircle2 className="w-5 h-5 text-[#15803D] shrink-0 mt-0.5" />
-                <div>
-                  <h2 className="text-base font-bold text-[#10243A]">Application Submitted</h2>
-                  <p className="mt-1 text-sm text-[#3B4E64]">
-                    Reference code:{' '}
-                    <span className="font-mono-data font-semibold text-[#10243A]">{appliedRef}</span>
-                    . Track your full milestone timeline inside the Candidate Portal.
-                  </p>
-                  <div className="mt-4">
-                    <ButtonLink to="/candidate/applications" variant="navy" size="sm">
-                      Open My Applications
-                    </ButtonLink>
-                  </div>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {showApplyForm && !appliedRef && (
-            <form
-              onSubmit={handleApply}
-              className="bg-white border border-[#2563EB] p-6 space-y-4"
-            >
-              <h2 className="text-lg font-bold text-[#10243A]">
-                Submit Application for {job.title}
-              </h2>
-              <FormField
-                id="apply-cover"
-                label="Brief cover note (optional)"
-                hint="Summarize your relevant experience, certifications, and language level."
-              >
-                <TextareaInput
-                  id="apply-cover"
-                  value={coverNote}
-                  onChange={(e) => setCoverNote(e.target.value)}
-                  maxLength={2000}
-                  placeholder="Outline your verified qualifications for this role..."
-                />
-              </FormField>
-              <label className="flex items-start gap-2.5 text-xs text-[#3B4E64] cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={consent}
-                  onChange={(e) => setConsent(e.target.checked)}
-                  className="mt-0.5"
-                />
-                <span>
-                  I consent to sharing my application details with{' '}
-                  <strong className="text-[#10243A]">{job.employerName}</strong> and the named
-                  recruiting partner{' '}
-                  <strong className="text-[#10243A]">
-                    {job.partnerName} ({job.partnerRlNumber})
-                  </strong>{' '}
-                  for evaluation of this specific vacancy.
-                </span>
-              </label>
-              {applyError && (
-                <p className="text-xs text-[#B91C1C]" role="alert">
-                  {applyError}
-                </p>
-              )}
-              <div className="flex items-center gap-3">
-                <Button type="submit" variant="primary" disabled={applying}>
-                  {applying ? 'Submitting…' : 'Confirm Application'}
-                </Button>
-                <Button type="button" variant="ghost" onClick={() => setShowApplyForm(false)}>
-                  Cancel
-                </Button>
-              </div>
-            </form>
-          )}
 
           <div className="bg-white border border-[#DCE3EC] p-6 sm:p-8 space-y-6">
             <div>
@@ -683,6 +649,20 @@ export function JobDetailPage() {
                 {job.description}
               </p>
             </div>
+
+            {job.workingScheduleNotes && job.workingScheduleNotes.length > 0 && (
+              <div className="pt-6 border-t border-[#EEF2F6]">
+                <h2 className="text-lg font-bold text-[#10243A]">Working Hours &amp; Schedule</h2>
+                <ul className="mt-3 space-y-2 text-sm text-[#3B4E64]">
+                  {job.workingScheduleNotes.map((s, i) => (
+                    <li key={i} className="flex items-start gap-2.5">
+                      <span className="text-[#B48F45]">—</span>
+                      <span>{s}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
 
             {job.responsibilities.length > 0 && (
               <div className="pt-6 border-t border-[#EEF2F6]">
@@ -746,13 +726,30 @@ export function JobDetailPage() {
           <div className="bg-white border border-[#DCE3EC] p-6 space-y-4">
             <h2 className="text-sm font-bold text-[#10243A]">Vacancy Summary</h2>
             <dl className="divide-y divide-[#EEF2F6] text-xs">
+              {job.department && (
+                <div className="py-2.5 flex justify-between gap-4">
+                  <dt className="text-[#5C6F85]">Department</dt>
+                  <dd className="text-[#10243A] text-right font-medium">{job.department}</dd>
+                </div>
+              )}
               <div className="py-2.5 flex justify-between gap-4">
-                <dt className="text-[#5C6F85]">Salary Range</dt>
+                <dt className="text-[#5C6F85]">Salary</dt>
                 <dd className="font-mono-data font-medium text-[#10243A] text-right">
-                  {job.salaryCurrency} {job.salaryMin.toLocaleString()} –{' '}
-                  {job.salaryMax.toLocaleString()} / {job.salaryPeriod}
+                  {formatJobSalary(job)}
                 </dd>
               </div>
+              <div className="py-2.5 flex justify-between gap-4">
+                <dt className="text-[#5C6F85]">Schedule</dt>
+                <dd className="text-[#10243A] text-right">
+                  {job.employmentScheduleLabel || job.employmentType.replace('_', ' ')}
+                </dd>
+              </div>
+              {job.plannedStartDate && (
+                <div className="py-2.5 flex justify-between gap-4">
+                  <dt className="text-[#5C6F85]">Planned Start</dt>
+                  <dd className="font-mono-data text-[#10243A]">{job.plannedStartDate}</dd>
+                </div>
+              )}
               <div className="py-2.5 flex justify-between gap-4">
                 <dt className="text-[#5C6F85]">Vacancies</dt>
                 <dd className="font-mono-data text-[#10243A]">{job.vacancies}</dd>
@@ -774,6 +771,9 @@ export function JobDetailPage() {
                 <dd className="font-mono-data text-[#10243A]">{job.deadline}</dd>
               </div>
             </dl>
+            <ButtonLink to={`/jobs/${job.slug}/apply`} variant="primary" className="w-full">
+              Apply for This Role
+            </ButtonLink>
           </div>
 
           <div className="bg-[#FAF6EC] border border-[#E6D6B3] p-6 space-y-3">

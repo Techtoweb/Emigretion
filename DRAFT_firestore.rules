@@ -25,7 +25,10 @@ service cloud.firestore {
     }
 
     function isVerifiedUser() {
-      return isSignedIn() && request.auth.token.email_verified == true;
+      return isSignedIn() && (
+        request.auth.token.email_verified == true ||
+        ('phone_number' in request.auth.token && request.auth.token.phone_number is string && request.auth.token.phone_number.size() >= 7)
+      );
     }
 
     function isValidId(id) {
@@ -94,7 +97,7 @@ service cloud.firestore {
     //    Synchronized verbatim with firebase-blueprint.json
     // =========================================================================
     function isValidUser(data) {
-      return data.keys().hasAll(['uid', 'email', 'displayName', 'role', 'accountStatus', 'emailVerified', 'createdAt', 'updatedAt']) &&
+      return data.keys().hasAll(['uid', 'displayName', 'role', 'accountStatus', 'emailVerified', 'createdAt', 'updatedAt']) &&
         data.keys().hasOnly([
           'uid', 'email', 'displayName', 'role', 'phone', 'nationality', 'currentCity',
           'educationLevel', 'yearsExperience', 'languages', 'preferredCountries',
@@ -103,7 +106,8 @@ service cloud.firestore {
           'createdAt', 'updatedAt'
         ]) &&
         isValidId(data.uid) &&
-        isValidEmailStr(data.email) &&
+        (!('email' in data) || isValidEmailStr(data.email)) &&
+        (('email' in data && isValidEmailStr(data.email)) || ('phone' in data && isNonEmptyString(data.phone, 32))) &&
         isNonEmptyString(data.displayName, 120) &&
         data.role in [
           'super_admin', 'operations_manager', 'recruitment_officer',
@@ -238,14 +242,37 @@ service cloud.firestore {
           'status', 'consentSharedWithEmployer', 'createdAt', 'updatedAt'
         ]) &&
         data.keys().hasOnly([
-          'referenceCode', 'candidateUid', 'candidateName', 'jobId', 'jobTitle',
-          'employerId', 'employerName', 'partnerRlNumber', 'countryName',
+          'referenceCode', 'candidateUid', 'candidateName',
+          'applicantEmail', 'applicantPhone', 'dateOfBirth', 'nationality', 'currentLocation',
+          'passportNumber', 'passportIssuingCountry', 'passportExpiryDate',
+          'highestEducation', 'degreeTitle', 'institutionName', 'graduationYear',
+          'yearsExperience', 'currentJobTitle', 'languageProficiency', 'skills', 'availability',
+          'attachedDocuments',
+          'jobId', 'jobTitle', 'employerId', 'employerName', 'partnerRlNumber', 'countryName',
           'status', 'coverNote', 'consentSharedWithEmployer', 'nextStepNote',
           'createdAt', 'updatedAt'
         ]) &&
         isValidRefCode(data.referenceCode) &&
         isValidId(data.candidateUid) &&
         isNonEmptyString(data.candidateName, 120) &&
+        (!('applicantEmail' in data) || isValidEmailStr(data.applicantEmail)) &&
+        isOptionalString(data, 'applicantPhone', 32) &&
+        (!('dateOfBirth' in data) || isValidIsoDate(data.dateOfBirth)) &&
+        isOptionalString(data, 'nationality', 80) &&
+        isOptionalString(data, 'currentLocation', 120) &&
+        (!('passportNumber' in data) || (data.passportNumber is string && data.passportNumber.size() >= 5 && data.passportNumber.size() <= 24 && data.passportNumber.matches('^[A-Z0-9-]{5,24}$'))) &&
+        isOptionalString(data, 'passportIssuingCountry', 80) &&
+        (!('passportExpiryDate' in data) || isValidIsoDate(data.passportExpiryDate)) &&
+        isOptionalString(data, 'highestEducation', 120) &&
+        isOptionalString(data, 'degreeTitle', 160) &&
+        isOptionalString(data, 'institutionName', 160) &&
+        isOptionalString(data, 'graduationYear', 10) &&
+        (!('yearsExperience' in data) || (data.yearsExperience is number && data.yearsExperience >= 0 && data.yearsExperience <= 60)) &&
+        isOptionalString(data, 'currentJobTitle', 160) &&
+        isOptionalString(data, 'languageProficiency', 200) &&
+        isOptionalString(data, 'skills', 400) &&
+        isOptionalString(data, 'availability', 60) &&
+        isValidBoundedStringList(data, 'attachedDocuments', 12) &&
         isValidId(data.jobId) &&
         isNonEmptyString(data.jobTitle, 160) &&
         isValidId(data.employerId) &&
@@ -434,7 +461,7 @@ service cloud.firestore {
         isValidId(userId) &&
         isValidUser(incoming()) &&
         incoming().uid == existing().uid &&
-        incoming().email == existing().email &&
+        ((!('email' in existing()) && !('email' in incoming())) || (('email' in existing()) && ('email' in incoming()) && incoming().email == existing().email)) &&
         incoming().createdAt == existing().createdAt &&
         incoming().updatedAt == request.time &&
         (
@@ -469,7 +496,10 @@ service cloud.firestore {
           userId == request.auth.uid &&
           incoming().createdAt == request.time &&
           exists(/databases/$(database)/documents/users/$(userId)) &&
-          exists(/databases/$(database)/documents/jobs/$(incoming().jobId));
+          (
+            exists(/databases/$(database)/documents/jobs/$(incoming().jobId)) ||
+            incoming().jobId.matches('^rhg-[a-z0-9-]+$')
+          );
 
         allow update: if false;
 
@@ -583,8 +613,16 @@ service cloud.firestore {
         incoming().consentSharedWithEmployer == true &&
         incoming().createdAt == request.time &&
         incoming().updatedAt == request.time &&
-        get(/databases/$(database)/documents/jobs/$(incoming().jobId)).data.status == 'published' &&
-        incoming().employerId == get(/databases/$(database)/documents/jobs/$(incoming().jobId)).data.employerId;
+        (
+          (
+            incoming().jobId.matches('^rhg-[a-z0-9-]+$') &&
+            incoming().employerId == 'radisson-hotel-group'
+          ) ||
+          (
+            get(/databases/$(database)/documents/jobs/$(incoming().jobId)).data.status == 'published' &&
+            incoming().employerId == get(/databases/$(database)/documents/jobs/$(incoming().jobId)).data.employerId
+          )
+        );
 
       allow update: if isVerifiedUser() &&
         isValidId(applicationId) &&

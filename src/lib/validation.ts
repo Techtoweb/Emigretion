@@ -27,6 +27,7 @@ export const VALIDATION_PATTERNS = {
   email: /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
   phone: /^[+0-9()\-\s]{7,32}$/,
   dateIso: /^\d{4}-\d{2}-\d{2}$/,
+  passport: /^[A-Z0-9-]{5,24}$/,
   rlNumber: /^RL-[0-9]{2,6}$/i,
   refCode: /^CB-[A-Z0-9]{6,16}$/,
 } as const;
@@ -74,4 +75,9 @@ export function isValidEmail(email: string): boolean {
 export function isValidPhone(phone: string): boolean {
   const trimmed = phone.trim();
   return VALIDATION_PATTERNS.phone.test(trimmed);
+}
+
+export function isValidPassportNumber(passportNumber: string): boolean {
+  const normalized = passportNumber.trim().toUpperCase().replace(/\s+/g, '');
+  return VALIDATION_PATTERNS.passport.test(normalized);
 }

@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { CheckCircle2 } from 'lucide-react';
 import { PortalLayout } from '../../components/layout/PortalLayout';
+import { ApplicationDossierSection } from '../../components/applications/ApplicationDossierSection';
 import { useAuth } from '../../context/AuthContext';
 import { DESTINATION_COUNTRIES } from '../../data/countries';
 import { JOB_CATEGORIES } from '../../config/navigation';
@@ -529,9 +530,7 @@ export function EmployerApplicantDetailPage() {
             </div>
             <StatusText status={app.status} />
           </div>
-          {app.coverNote && (
-            <p className="text-sm text-[#3B4E64] pt-4 border-t border-[#EEF2F6]">{app.coverNote}</p>
-          )}
+          <ApplicationDossierSection app={app} />
         </div>
       )}
     </PortalLayout>

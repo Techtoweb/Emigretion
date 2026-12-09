@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowRight, ArrowUpRight, ChevronDown, Search, ShieldCheck } from 'lucide-react';
 import { DESTINATION_COUNTRIES } from '../data/countries';
+import { RADISSON_HOTEL_GROUP_BRAND } from '../data/radissonJobs';
 import { CORE_SERVICES, FAQ_ITEMS, HOW_IT_WORKS_STEPS } from '../data/publicContent';
 import { JOB_CATEGORIES } from '../config/navigation';
 import { ROUTE_COUNTS } from '../config/routes';
@@ -14,6 +15,7 @@ import {
 import { isValidEmail } from '../lib/validation';
 import { useAuth } from '../context/AuthContext';
 import type { JobPosting, RecruitingPartner, SuccessStory } from '../types/domain';
+import { formatJobSalary, RadissonLogoMark } from '../components/branding/RadissonBranding';
 import {
   Button,
   ButtonLink,
@@ -59,7 +61,7 @@ export function HomePage() {
       setLoadError(null);
       try {
         const [jobList, partnerList, storyList] = await Promise.all([
-          listPublishedJobs(6),
+          listPublishedJobs(12),
           listVerifiedPartners(6),
           listPublishedStories(3),
         ]);
@@ -385,24 +387,37 @@ export function HomePage() {
       </section>
 
       {/* =====================================================================
-       * 02. FEATURED VERIFIED JOBS (Live Firestore — Zero Fabricated Listings)
+       * 02. FEATURED RADISSON HOTEL GROUP & VERIFIED JOBS
        * =================================================================== */}
       <section className="py-16 sm:py-22 bg-white border-y border-[#DCE3EC]">
         <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8">
           <SectionHeader
             index="02"
-            eyebrow="Verified Opportunities"
-            title="Admin-approved international vacancies"
-            description="Every job listing requires employer registration verification, written demand validation, and assignment to an active RL-licensed partner before publication."
+            eyebrow="Featured Hospitality Employer · Radisson Hotel Group"
+            title="Global Hospitality & Corporate Opportunities"
+            description="Browse active Radisson Hotel Group openings across Europe, the Middle East, and Asia-Pacific—every position includes its own dedicated application dossier page."
             action={
               <ButtonLink to="/jobs" variant="outline" size="md">
-                Browse Job Board
+                Browse All Jobs
                 <ArrowRight className="w-4 h-4" />
               </ButtonLink>
             }
           />
 
-          <div className="mt-10">
+          <div className="mt-8 bg-[#10243A] text-white p-6 flex flex-col md:flex-row md:items-center justify-between gap-4 border border-[#10243A]">
+            <div className="space-y-2">
+              <RadissonLogoMark inverted subBrand={RADISSON_HOTEL_GROUP_BRAND.subBrands.join(' · ')} />
+              <p className="text-xs sm:text-sm text-white/80 max-w-2xl">
+                {RADISSON_HOTEL_GROUP_BRAND.summary}
+              </p>
+            </div>
+            <ButtonLink to="/jobs" variant="primary" size="md" className="shrink-0">
+              Filter by Country &amp; Role
+              <ArrowRight className="w-4 h-4" />
+            </ButtonLink>
+          </div>
+
+          <div className="mt-8">
             {loadingLive ? (
               <CardSkeletonGrid count={3} />
             ) : loadError ? (
@@ -418,16 +433,13 @@ export function HomePage() {
               />
             ) : jobs.length === 0 ? (
               <EmptyState
-                meta="Zero-Fabrication Policy · Live Registry"
+                meta="Live Registry"
                 title="No verified international vacancies are open for public listing right now"
-                description="CareerBridge International never publishes placeholder, scraped, or unverified job offers. New positions appear here automatically once an overseas employer is verified, linked to a valid RL-licensed Bangladesh partner, and approved by our Admin compliance team."
+                description="Check back soon for updated vacancies or book an advisory session."
                 actions={
                   <>
                     <ButtonLink to="/consultation" variant="primary" size="md">
                       Register for Advisory Assessment
-                    </ButtonLink>
-                    <ButtonLink to="/employers" variant="outline" size="md">
-                      Employers: Submit Hiring Proposal
                     </ButtonLink>
                     {isAdmin && (
                       <ButtonLink to="/admin/jobs/new" variant="navy" size="md">
@@ -440,33 +452,53 @@ export function HomePage() {
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                 {jobs.map((job) => (
-                  <Link
+                  <div
                     key={job.id}
-                    to={`/jobs/${job.slug}`}
-                    className="group bg-[#F5F7FA] border border-[#DCE3EC] hover:border-[#10243A] hover:bg-white p-6 flex flex-col justify-between transition-colors"
+                    className="bg-[#F5F7FA] border border-[#DCE3EC] hover:border-[#10243A] hover:bg-white p-6 flex flex-col justify-between transition-colors"
                   >
                     <div>
+                      {job.employerBrand === 'Radisson Hotel Group' && (
+                        <div className="mb-3 pb-3 border-b border-[#DCE3EC]">
+                          <RadissonLogoMark subBrand={job.hotelSubBrand || job.department} />
+                        </div>
+                      )}
                       <MetaLine
                         items={[
                           job.countryName,
                           job.city,
-                          job.employmentType.replace('_', ' '),
+                          job.employmentScheduleLabel || job.employmentType.replace('_', ' '),
                         ]}
                       />
-                      <h3 className="mt-2.5 text-lg font-bold text-[#10243A] group-hover:text-[#2563EB] transition-colors">
-                        {job.title}
-                      </h3>
-                      <p className="mt-1 text-sm text-[#3B4E64]">{job.employerName}</p>
-                      <p className="mt-3 text-xs font-mono-data text-[#10243A] tabular-nums">
-                        {job.salaryCurrency} {job.salaryMin.toLocaleString()} –{' '}
-                        {job.salaryMax.toLocaleString()} / {job.salaryPeriod}
+                      <Link to={`/jobs/${job.slug}`} className="block group">
+                        <h3 className="mt-2.5 text-lg font-bold text-[#10243A] group-hover:text-[#2563EB] transition-colors">
+                          {job.title}
+                        </h3>
+                      </Link>
+                      <p className="mt-1 text-sm text-[#3B4E64]">
+                        {job.hotelProperty || job.employerName}
+                      </p>
+                      <p className="mt-3 text-xs font-mono-data font-medium text-[#10243A] tabular-nums">
+                        {formatJobSalary(job)}
                       </p>
                     </div>
-                    <div className="mt-6 pt-4 border-t border-[#DCE3EC] flex items-center justify-between text-xs text-[#5C6F85]">
-                      <span className="font-mono-data">{job.partnerRlNumber}</span>
-                      <span className="tabular-nums">Deadline {job.deadline}</span>
+                    <div className="mt-6 pt-4 border-t border-[#DCE3EC] space-y-3">
+                      <div className="flex items-center justify-between text-xs text-[#5C6F85]">
+                        <span>{job.department || job.category}</span>
+                        <span className="tabular-nums">Closes {job.deadline}</span>
+                      </div>
+                      <div className="flex items-center justify-between gap-2">
+                        <Link
+                          to={`/jobs/${job.slug}`}
+                          className="text-xs font-semibold text-[#3B4E64] hover:text-[#10243A] hover:underline"
+                        >
+                          View Details
+                        </Link>
+                        <ButtonLink to={`/jobs/${job.slug}/apply`} variant="primary" size="sm">
+                          Apply Now
+                        </ButtonLink>
+                      </div>
                     </div>
-                  </Link>
+                  </div>
                 ))}
               </div>
             )}

@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { CheckCircle2 } from 'lucide-react';
 import { PortalLayout } from '../../components/layout/PortalLayout';
+import { ApplicationDossierSection } from '../../components/applications/ApplicationDossierSection';
 import { useAuth } from '../../context/AuthContext';
 import { DESTINATION_COUNTRIES } from '../../data/countries';
 import { JOB_CATEGORIES } from '../../config/navigation';
@@ -750,37 +751,44 @@ export function AdminApplicationDetailPage() {
       {!app ? (
         <EmptyState title="Application not found" description="Select an application from the pipeline." />
       ) : (
-        <form onSubmit={handleSave} className="max-w-2xl bg-white border border-[#DCE3EC] p-7 space-y-5">
-          <div>
-            <p className="font-mono-data text-xs text-[#B48F45]">{app.referenceCode}</p>
-            <h1 className="text-xl font-bold text-[#10243A]">{app.candidateName} — {app.jobTitle}</h1>
-            <MetaLine items={[app.employerName, app.countryName, app.partnerRlNumber]} />
+        <div className="space-y-6">
+          <div className="bg-white border border-[#DCE3EC] p-7 space-y-5">
+            <div>
+              <p className="font-mono-data text-xs text-[#B48F45]">{app.referenceCode}</p>
+              <h1 className="text-xl font-bold text-[#10243A]">{app.candidateName} — {app.jobTitle}</h1>
+              <MetaLine items={[app.employerName, app.countryName, app.partnerRlNumber]} />
+            </div>
+            <ApplicationDossierSection app={app} />
           </div>
-          <FormField id="aa-status" label="Pipeline Status">
-            <SelectInput id="aa-status" value={status} onChange={(e) => setStatus(e.target.value as ApplicationStatus)}>
-              <option value="submitted">Submitted</option>
-              <option value="under_screening">Under Screening</option>
-              <option value="documents_pending">Documents Pending</option>
-              <option value="shortlisted">Shortlisted</option>
-              <option value="interview_scheduled">Interview Scheduled</option>
-              <option value="offer_issued">Offer Issued</option>
-              <option value="visa_processing">Visa Processing</option>
-              <option value="approved">Approved</option>
-              <option value="rejected">Rejected</option>
-            </SelectInput>
-          </FormField>
-          <FormField id="aa-note" label="Candidate-visible Next Step Note">
-            <TextareaInput id="aa-note" value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} />
-          </FormField>
-          <div className="flex items-center gap-3">
-            <Button type="submit" variant="primary">Update &amp; Audit Log</Button>
-            {saved && (
-              <span className="text-xs text-[#15803D] inline-flex items-center gap-1">
-                <CheckCircle2 className="w-4 h-4" /> Updated
-              </span>
-            )}
-          </div>
-        </form>
+
+          <form onSubmit={handleSave} className="max-w-2xl bg-white border border-[#DCE3EC] p-7 space-y-5">
+            <h2 className="text-base font-bold text-[#10243A]">Update Application Status</h2>
+            <FormField id="aa-status" label="Pipeline Status">
+              <SelectInput id="aa-status" value={status} onChange={(e) => setStatus(e.target.value as ApplicationStatus)}>
+                <option value="submitted">Submitted</option>
+                <option value="under_screening">Under Screening</option>
+                <option value="documents_pending">Documents Pending</option>
+                <option value="shortlisted">Shortlisted</option>
+                <option value="interview_scheduled">Interview Scheduled</option>
+                <option value="offer_issued">Offer Issued</option>
+                <option value="visa_processing">Visa Processing</option>
+                <option value="approved">Approved</option>
+                <option value="rejected">Rejected</option>
+              </SelectInput>
+            </FormField>
+            <FormField id="aa-note" label="Candidate-visible Next Step Note">
+              <TextareaInput id="aa-note" value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} />
+            </FormField>
+            <div className="flex items-center gap-3">
+              <Button type="submit" variant="primary">Update &amp; Audit Log</Button>
+              {saved && (
+                <span className="text-xs text-[#15803D] inline-flex items-center gap-1">
+                  <CheckCircle2 className="w-4 h-4" /> Updated
+                </span>
+              )}
+            </div>
+          </form>
+        </div>
       )}
     </PortalLayout>
   );
